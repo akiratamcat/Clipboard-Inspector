@@ -1,4 +1,4 @@
-name: CI
+﻿name: CI
 
 on:
   push:
@@ -36,7 +36,7 @@ jobs:
 
       - name: Upload test results
         if: always()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: test-results-${{ matrix.os }}
           path: TestResults
@@ -55,7 +55,7 @@ jobs:
       - name: Publish
         shell: pwsh
         run: ./scripts/build.ps1 -SkipTests -Publish -Runtime ${{ matrix.rid }}
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v6
         with:
           name: ClipboardInspector-${{ matrix.rid }}
           path: artifacts/publish/${{ matrix.rid }}
