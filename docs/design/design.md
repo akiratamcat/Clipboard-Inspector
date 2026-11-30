@@ -1,0 +1,335 @@
+# Clipboard Inspector 設計書
+
+| 項目 | 内容 |
+| --- | --- |
+| 文書 ID | DES-001 |
+| 版 | 1.2 |
+| 作成日 | 2026-11-30 |
+| 入力 | REQ-001 要件書 版 1.1 |
+
+## 改版履歴
+
+| 版 | 日付 | 内容 |
+| --- | --- | --- |
+| 0.1 | 2026-11-30 | 初版 |
+| 1.0 | 2026-11-30 | レビュー（docs/reviews/design-review.md、指摘 D-01〜D-20）を反映 |
+| 1.1 | 2026-11-30 | 整合性確認（I-03 等）を反映。性能テスト、OSS 文書、自動更新の既定値を追記 |
+| 1.2 | 2026-12-01 | 実装時の変更を反映（レポートのデータ同梱はチェックボックスで指定、`IUserInteraction` の形、`ClipboardReaderFactory`、結合テストのスキップ条件）。13 章「macOS / Linux 版への拡張方針」を追加 |
+
+## 1. 技術選定
+
+| 項目 | 選定 | 理由 |
+| --- | --- | --- |
+| ランタイム | .NET 10（LTS） | 長期サポート版。開発環境に SDK 10 あり。 |
+| GUI | Avalonia 11.3 系（11.3.23） | 安定版として実績がある。12 系は API 変更が大きく、周辺パッケージ（ヘッドレステスト等）の対応状況も読みにくいため見送る。将来の移行は別途検討。 |
+| MVVM | CommunityToolkit.Mvvm 8.4 | ソース生成で記述量が少ない。MIT。 |
+| 表 | Avalonia.Controls.DataGrid 11.3 | 列表示・並べ替えが可能。MIT。 |
+| Win32 呼び出し | `LibraryImport`（ソース生成 P/Invoke） | 外部依存なし。トリミング・AOT と相性がよい。 |
+| JSON | System.Text.Json（ソース生成） | 標準ライブラリ。トリミング対応。 |
+| テスト | xUnit 2.9 / Avalonia.Headless.XUnit 11.3 / coverlet.collector | Avalonia ヘッドレステストが xUnit 2 系に対応しているため 2 系で統一する。 |
+
+いずれも MIT または Apache-2.0 で、C-03 に適合する。
+
+## 2. 全体構成
+
+```text
+ClipboardInspector.App  (Avalonia GUI + CLI, WinExe, アセンブリ名 ClipboardInspector)
+   ├─> ClipboardInspector.Core              (OS 非依存：モデル・解析・整形・レポート・CLI 解析)
+   └─> ClipboardInspector.Platform.Windows  (Win32 API による読み取り)
+              └─> ClipboardInspector.Core
+```
+
+| アセンブリ | 責務 | 主な名前空間 |
+| --- | --- | --- |
+| Core | データモデル、読み取りの抽象（`IClipboardReader`）、標準形式表、文字コード処理、16 進整形、形式解析器、レポート生成、CLI 引数解析・実行 | `Model`, `Formats`, `Text`, `Analysis`, `Analysis.Analyzers`, `Reporting`, `Cli` |
+| Platform.Windows | `Win32ClipboardReader`、P/Invoke 定義、所有者プロセス解決、コンソール接続 | `ClipboardInspector.Platform.Windows` |
+| App | 画面、ViewModel、ダイアログ、Avalonia API による他 OS 用読み取り、ローカライズ、エントリポイント | `Views`, `ViewModels`, `Services`, `Localization`, `Converters` |
+
+Platform.Windows は `net10.0`（`-windows` なし）で作り、`[SupportedOSPlatform("windows")]` を付ける。これにより Linux の CI でもソリューション全体をビルドできる。
+
+### 2.1 フォルダ構成
+
+| パス | 内容 |
+| --- | --- |
+| `docs/requirements/` | 要件書 |
+| `docs/design/` | 設計書 |
+| `docs/reviews/` | レビュー記録、整合性確認 |
+| `docs/test/` | テスト報告 |
+| `src/` | 製品コード（3 プロジェクト） |
+| `tests/` | テストコード（3 プロジェクト） |
+| `scripts/` | ビルド・テスト・発行スクリプト |
+| `.github/workflows/` | CI 定義 |
+| `assets/` | アイコン等 |
+
+## 3. データモデル（Core/Model）
+
+```csharp
+enum FormatKind { Standard, Registered, Private, GdiObject, Other }
+enum StorageKind { Memory, Bitmap, EnhMetaFile, Palette, None }
+enum EntryStatus { Ok, Truncated, Unreadable, Error }
+
+sealed record ClipboardFormatEntry(
+    int Index,              // 0 起点、列挙順
+    uint? Id,               // 他 OS では null
+    string Name,
+    FormatKind Kind,
+    StorageKind Storage,
+    long OriginalSize,      // OS 上のデータサイズ（不明なら -1）
+    byte[] Data,            // 読み取ったデータ。読まなかった場合は空配列
+    EntryStatus Status,
+    string? Message);       // Unreadable/Error の理由、Truncated の説明
+
+sealed record ClipboardOwnerInfo(int? ProcessId, string? ProcessName, string? WindowClass);
+
+sealed record ClipboardSnapshot(
+    DateTimeOffset CapturedAt, string Platform, long? SequenceNumber,
+    ClipboardOwnerInfo? Owner, IReadOnlyList<ClipboardFormatEntry> Formats)
+{
+    long TotalSize { get; }  // Formats の OriginalSize（>=0 のもの）の合計
+}
+```
+
+- 切り詰め時は `Data.Length < OriginalSize` かつ `Status = Truncated`（D-04）。
+- ID の表示は `13 (0x000D)` 形式。ID なしは空欄、レポートでは `null`（D-11）。
+
+## 4. 読み取り
+
+### 4.1 抽象（Core/Model）
+
+```csharp
+interface IClipboardReader {
+    string PlatformName { get; }
+    bool SupportsChangeDetection { get; }
+    long? GetChangeToken();   // 軽量。クリップボードが変われば値が変わる。非対応なら null
+    Task<ClipboardSnapshot> CaptureAsync(CaptureOptions options, CancellationToken ct = default);
+}
+sealed record CaptureOptions {
+    long MaxBytesPerFormat = 256 MiB;
+    int OpenRetryCount = 10;
+    TimeSpan OpenRetryInterval = 30 ms;
+}
+class ClipboardAccessException : Exception  // クリップボードを開けない等
+```
+
+### 4.2 Win32ClipboardReader（Platform.Windows）
+
+`CaptureAsync` は `Task.Run` でスレッドプール上で実行する（NFR-02, D-03）。`OpenClipboard(NULL)` は呼び出しスレッドを問わない。
+
+1. `OpenClipboard(NULL)` を `OpenRetryCount` 回、`OpenRetryInterval` 間隔で試行（FR-05）。すべて失敗したら `ClipboardAccessException`（Win32 エラーコード付き）。
+2. `EnumClipboardFormats` で順に列挙。
+3. 形式ごとに格納方式を決めて読み取る（下表）。個々の失敗はその形式の `Error` とし、処理は続ける。
+4. `GetClipboardOwner` → `GetWindowThreadProcessId`・`GetClassName` → `Process.GetProcessById` で所有者を求める。失敗した項目は null。
+5. `CloseClipboard`（finally で必ず実行）。
+6. **閉じた後に** `GetClipboardSequenceNumber` を読み、スナップショットに記録する（D-01）。
+
+| 形式 | 格納方式 | 読み取り |
+| --- | --- | --- |
+| CF_BITMAP(2), CF_DSPBITMAP(0x82) | Bitmap | `GetObject` で BITMAP 構造体を取得。解析は先頭 20 バイト（ポインタ前まで）のみ（D-09） |
+| CF_ENHMETAFILE(14), CF_DSPENHMETAFILE(0x8E) | EnhMetaFile | `GetEnhMetaFileBits` |
+| CF_PALETTE(9) | Palette | `GetPaletteEntries`（PALETTEENTRY × 件数） |
+| CF_OWNERDISPLAY(0x80) | None | 読まない（Unreadable：所有者描画） |
+| 0x0200〜0x02FF | None | 読まない（Unreadable：プライベート形式）（FR-06） |
+| 0x0300〜0x03FF | None | 読まない（Unreadable：GDI オブジェクト形式）（FR-06） |
+| 上記以外 | Memory | `GlobalSize` / `GlobalLock` / 上限までコピー / `GlobalUnlock` |
+
+異常時（D-08）：`GetClipboardData` が 0 → `Error`「GetClipboardData failed (Win32 error N)」。`GlobalLock` が NULL → `Error`。`GlobalSize` が 0 → 空データの `Ok`。
+
+形式名：標準形式は内部表（`StandardFormats`）、0xC000 以上は `GetClipboardFormatName`、その他は `"Private 0x0200"`、`"GDI object 0x0300"`、`"Unknown 0x0042"` 等の生成名。
+
+`GetChangeToken()` は `GetClipboardSequenceNumber()` を返す。
+
+### 4.3 AvaloniaClipboardReader（App、非 Windows 用・フェーズ 1 基本版）
+
+- `IClipboard.GetFormatsAsync()` で形式名を列挙し、`GetDataAsync(name)` を取得。`byte[]` はそのまま、`string` は UTF-8 に変換して `Message` に「文字列として取得」と記す。それ以外の型は `Unreadable`。
+- UI スレッドで実行する（Avalonia の制約）。`Id = null`、`Kind = Other`、`SupportsChangeDetection = false`（自動更新は無効表示）。
+
+## 5. 解析（Core/Analysis）
+
+```csharp
+interface IFormatAnalyzer {
+    string Name { get; }
+    bool CanAnalyze(ClipboardFormatEntry entry);
+    AnalysisResult Analyze(ClipboardFormatEntry entry);
+}
+sealed record AnalysisResult(
+    string Analyzer, string Summary,
+    IReadOnlyList<AnalysisProperty> Properties,
+    string? Text, ImagePreview? Image,
+    IReadOnlyList<string> Warnings, string? Error);
+sealed record AnalysisProperty(string Name, string Value);
+sealed record ImagePreview(byte[] EncodedData, string Format, int? Width, int? Height); // D-10
+```
+
+`AnalyzerRegistry.Analyze(entry)`：
+
+1. データが空で `Status` が Unreadable/Error なら、その旨の結果を返す。
+2. 優先順に `CanAnalyze` を調べ、最初に真になった解析器を使う。
+3. どれも該当しなければ `SignatureSniffer`（D-05）。
+4. 解析器が例外を投げたら捕捉し、`Error` に内容を入れた結果を返す（D-06, NFR-04）。
+
+| 優先 | 解析器 | 対象 | 主な出力 |
+| --- | --- | --- | --- |
+| 1 | BitmapHandleAnalyzer | Storage = Bitmap | bmType, bmWidth, bmHeight, bmWidthBytes, bmPlanes, bmBitsPixel |
+| 2 | EnhMetaFileAnalyzer | Storage = EnhMetaFile | rclBounds, rclFrame, nVersion, nBytes, nRecords, nHandles, 説明文字列 |
+| 3 | PaletteAnalyzer | Storage = Palette | 件数、先頭 16 件の RGB |
+| 4 | TextAnalyzer | ID 1/7/13、名前 text/plain 系 | 文字コード、文字数、行数、終端 NUL |
+| 5 | HtmlFormatAnalyzer | 名前 "HTML Format" | ヘッダ各値、オフセット検査、フラグメント本文 |
+| 6 | HdropAnalyzer | ID 15 | pFiles, pt, fNC, fWide, ファイル一覧 |
+| 7 | FileNameAnalyzer | "FileName", "FileNameW" | パス |
+| 8 | DibAnalyzer | ID 8 / 17 | ヘッダ各項目、色マスク、BMP 化してプレビュー |
+| 9 | MetafilePictAnalyzer | ID 3 / 0x83 | mm（写像モード名）、xExt, yExt |
+| 10 | LocaleAnalyzer | ID 16 | LCID、カルチャ名 |
+| 11 | DropEffectAnalyzer | 名前に "DropEffect" を含む、"Paste Succeeded" | 値、DROPEFFECT フラグ名 |
+| 12 | RtfAnalyzer | "Rich Text Format" 系、または先頭が `{\rtf` | rtf 版、charset、ansicpg、生成元、本文の概略 |
+| 13 | UrlAnalyzer | "UniformResourceLocator(W)", "text/uri-list", "text/x-moz-url" | URL |
+| 14 | ImageAnalyzer | 名前 PNG/JFIF/GIF/image/* またはシグネチャ一致 | 形式、幅、高さ、ビット深度、プレビュー |
+| 末尾 | SignatureSniffer | その他すべて | 推定した内容の種類（PNG, JPEG, GIF, BMP, ZIP, PDF, RTF, OLE 複合文書, XML, HTML, UTF-8/UTF-16 BOM, UTF-16LE テキスト推定, ASCII/UTF-8 テキスト推定, バイナリ） |
+
+DibAnalyzer の BMP 化：`bfOffBits = 14 + biSize + マスク（BI_BITFIELDS かつ biSize==40 なら 12、BI_ALPHABITFIELDS なら 16）+ 色テーブル（biClrUsed、0 かつ biBitCount<=8 なら 2^biBitCount）× 4`。
+
+バイト列の読み出しは境界検査付きの `ByteReader`（リトルエンディアン）で行い、範囲外は例外ではなく `Warnings` に記録する。
+
+## 6. 文字コード・16 進整形（Core/Text）
+
+- `TextEncodingKind { Utf8, Utf16LE, Utf16BE, Ansi, Oem, Latin1 }`
+- `TextDecoder.DefaultFor(entry)`：ID 13 → Utf16LE、ID 1 → Ansi、ID 7 → Oem、"HTML Format"/"Rich Text Format" → Utf8（RTF は ASCII 互換のため）、名前の末尾が "W" の既知形式 → Utf16LE、その他はシグネチャ（BOM、UTF-16 推定）で判定、既定は Utf8。
+- ANSI/OEM は `CultureInfo.CurrentCulture.TextInfo.ANSICodePage / OEMCodePage` と `CodePagesEncodingProvider` を使う。
+- `TextDecoder.Decode(bytes, kind, maxBytes)`：BOM を除き、最初の NUL（UTF-16 は 2 バイト単位）で打ち切る。`maxBytes`（1 MiB）超は切り詰めて `IsTruncated` を返す（D-14）。
+- `HexDumpFormatter.Format(bytes, maxBytes = 64 KiB)`：`00000000  48 65 6C 6C 6F 00 ...  |Hello.|` 形式（8 バイトごとに区切り空白）。超過時は末尾に省略行を付ける（D-14）。
+
+## 7. 画面（App）
+
+```text
++------------------------------------------------------------------------+
+| [更新 F5] [x 自動更新] [データ保存] [レポート保存]                          |
++------------------------------------------------------------------------+
+| 取得: 12:34:56  Seq: 1234  所有者: notepad (PID 5678)  形式: 6  合計: 2KB |
++------------------------------+-----------------------------------------+
+| # | ID | 名前 | 種別 | 格納 |  | [概要][テキスト][16進][解析][プレビュー]   |
+|   サイズ | 状態  (DataGrid)  |                                         |
++------------------------------+-----------------------------------------+
+| ステータス / エラー                                                       |
++------------------------------------------------------------------------+
+```
+
+| タブ | 内容 |
+| --- | --- |
+| 概要 | 形式の基本情報（ID、名前、種別、格納、サイズ、状態、メッセージ）と解析の要約 |
+| テキスト | 文字コード選択（ComboBox）＋読み取り専用テキスト。[コピー] ボタン |
+| 16進 | 16 進ダンプ（等幅）。[コピー] ボタン |
+| 解析 | 解析器名、項目と値の表、警告・エラー、解析テキスト（HTML フラグメント等） |
+| プレビュー | 画像（`ImagePreview` があるとき）。なければ「プレビューなし」 |
+
+### 7.1 ViewModel
+
+- `MainWindowViewModel(IClipboardReader reader, IUserInteraction ui, AnalyzerRegistry analyzers)`
+  - 状態（`IsAutoRefresh` の既定は true）：`Formats`（`ObservableCollection<FormatEntryViewModel>`）、`SelectedFormat`、`Snapshot`、`SnapshotSummary`、`IsAutoRefresh`、`IsAutoRefreshAvailable`、`IsBusy`、`StatusMessage`、`HasError`。
+  - 選択形式の表示：`HexText`、`SelectedEncoding`、`TextContent`、`AnalysisResult`、`PreviewImageData`（`byte[]?`、D-12）。
+  - コマンド：`RefreshCommand`、`SaveFormatDataCommand`、`SaveReportCommand`（データ同梱はツールバーのチェックボックス `IncludeDataInReport` で指定。確認ダイアログは使わない）、`CopyHexCommand`、`CopyTextCommand`。
+  - `CheckForChangesAsync()`：`GetChangeToken()` が前回値と異なれば `RefreshAsync()`。
+  - 重複防止（D-02）：取得中に要求が来たら `_pendingRefresh = true` とし、完了後に 1 回だけ再実行。
+  - 選択維持（D-13）：再取得前の選択の `Id`（なければ `Name`）で新しい一覧から探す。なければ先頭。
+  - 失敗時（FR-05）：前回の一覧を残し、`StatusMessage` にエラー、`HasError = true`。
+- `FormatEntryViewModel`：表示用文字列と、解析結果・16 進・テキストの遅延計算（キャッシュ）。
+- `ChangeMonitor`（View 側）：`DispatcherTimer` 300 ms で `CheckForChangesAsync()` を呼ぶ（NFR-03）。`IsAutoRefresh` が偽、または非対応なら何もしない。
+- `IUserInteraction`：`PickSaveFileAsync(title, suggestedName, fileTypeName, extension)` → `SaveTarget?`（書き込みストリームと表示名）、`SetClipboardTextAsync(text)`。実装は `AvaloniaUserInteraction`（`TopLevel.StorageProvider` / `Clipboard`）。
+- `ClipboardReaderFactory`：OS に応じて読み取りクラスを選ぶ唯一の場所。`CreateHeadless()`（CLI 用、Windows は `Win32ClipboardReader`、他 OS は現状 null）と `Create(TopLevel)`（GUI 用、ネイティブ読み取りがなければ `AvaloniaClipboardReader`）。
+- `BytesToBitmapConverter`：`byte[]` → `Bitmap`。失敗時は null。
+
+### 7.2 ローカライズ（D-15）
+
+`Localization/Strings` 静的クラス。起動時に `CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ja"` なら日本語辞書、そうでなければ英語辞書を選ぶ。XAML からは `{x:Static loc:Strings.Refresh}` で参照。列挙値の表示名も同クラスで提供。解析結果の項目名は英語固定。
+
+## 8. レポート（Core/Reporting、D-17）
+
+```json
+{
+  "schemaVersion": 1,
+  "tool": "Clipboard Inspector",
+  "toolVersion": "0.1.0",
+  "platform": "Windows",
+  "capturedAt": "2026-11-30T12:34:56+09:00",
+  "sequenceNumber": 1234,
+  "owner": { "processId": 5678, "processName": "notepad", "windowClass": "..." },
+  "formatCount": 2,
+  "totalSize": 2048,
+  "formats": [
+    {
+      "index": 0, "id": 13, "idHex": "0x000D", "name": "CF_UNICODETEXT",
+      "kind": "Standard", "storage": "Memory",
+      "originalSize": 12, "readSize": 12, "status": "Ok", "message": null,
+      "analysis": { "analyzer": "Text", "summary": "...", "properties": [ { "name": "...", "value": "..." } ],
+                    "warnings": [], "error": null },
+      "dataBase64": "..."   // includeData のときのみ
+    }
+  ]
+}
+```
+
+`ReportBuilder.Build(snapshot, analyzers, includeData)` → `ReportDocument`、`ReportWriter.WriteAsync(stream, doc)`（インデント付き、`JsonSerializerContext` 使用）。
+
+## 9. CLI（Core/Cli, D-16）
+
+- 引数：`--report <path>`、`--include-data`、`--help`/`-h`、`--version`。引数なしは GUI 起動。
+- `CommandLineParser.Parse(args)` → `CommandLineOptions`（Mode = Gui / Report / Help / Version / Error）。
+- `CliRunner.RunAsync(options, reader, analyzers, output)` → 終了コード。0 成功、1 取得・書き込み失敗、2 引数誤り・非対応 OS。
+- 非 Windows の CLI レポートは 2 を返す（Avalonia 読み取りは GUI 前提のため）。
+- Windows では `AttachConsole(ATTACH_PARENT_PROCESS)` で親コンソールへ出力する（WinExe のため）。
+
+## 10. テスト
+
+| プロジェクト | 種別 | 内容 |
+| --- | --- | --- |
+| Core.Tests | 単体 | HexDumpFormatter、TextDecoder、StandardFormats・分類、各解析器（正常・異常）、AnalyzerRegistry、ReportBuilder/Writer（JSON 往復）、CommandLineParser、CliRunner（偽の reader） |
+| Core.Tests | 頑健性 | 固定シード乱数・切り詰めデータを全解析器に与え、例外が出ないこと（D-19） |
+| Platform.Windows.Tests | 結合 | 実クリップボードにテキスト・登録形式・HDROP・DIB・プライベート形式を置いて読み取り、シーケンス番号・所有者・ロック時の例外を確認。退避・復元フィクスチャ、`WindowsFact`、直列実行（D-18）。10 MiB の登録形式の取得が 1 秒以内であること（NFR-01） |
+| App.Tests | 単体・UI | ViewModel（偽 reader・偽 IUserInteraction：更新、選択維持、エラー保持、重複防止、保存）、ヘッドレスで MainWindow 表示・選択・タブ内容、Strings の英日切替 |
+
+## 11. ビルド・CI（D-20）
+
+- `Directory.Build.props`：`Nullable=enable`、`ImplicitUsings=enable`、`TreatWarningsAsErrors=true`、`Version=0.1.0`、著作権表記。
+- `Directory.Packages.props`：中央パッケージ管理。
+- `scripts/build.ps1`（Windows）/`scripts/build.sh`（Linux/macOS）：restore → build → test（カバレッジ収集）→ 任意で publish（`win-x64`/`win-arm64`、自己完結・単一ファイル）。
+- GitHub Actions `ci.yml`：push / PR で windows-latest（全テスト）と ubuntu-latest（ビルド＋Windows 以外のテスト）。
+- OSS 文書：`LICENSE`（MIT）、`README.md`（英語）、`README.ja.md`（日本語）、`THIRD-PARTY-NOTICES.md`（NFR-12）。
+
+結合テスト（Platform.Windows.Tests）は、実行プロセスがクリップボードを開けない環境（制限付きジョブ、サービスセッション等）では理由付きでスキップする。環境変数 `CLIPBOARD_TESTS_REQUIRED=1`（`build.ps1 -RequireClipboard`）を指定すると、スキップせず失敗として扱う。
+
+## 12. 要件との対応
+
+docs/reviews/consistency-check.md を参照。
+
+## 13. macOS / Linux 版への拡張方針（フェーズ 2）
+
+最終的に macOS 版・Linux 版も Windows 版と同等の詳細さで提供する。そのため、フェーズ 1 から次の点を守る。
+
+### 13.1 構成
+
+```text
+ClipboardInspector.App
+   ├─> ClipboardInspector.Core                 （変更不要：OS 非依存）
+   ├─> ClipboardInspector.Platform.Windows     （実装済み）
+   ├─> ClipboardInspector.Platform.MacOS       （フェーズ 2 で追加）
+   └─> ClipboardInspector.Platform.Linux       （フェーズ 2 で追加）
+```
+
+- 新しい OS 対応は、`IClipboardReader` を実装したアセンブリを追加し、`ClipboardReaderFactory` に分岐を足すだけで済むようにする。Core・ViewModel・画面・レポート・CLI は変更しない。
+- 各 Platform アセンブリは `net10.0` で作り `[SupportedOSPlatform]` を付ける。どの OS でもソリューション全体がビルドできる状態を保つ（CI は Windows / Linux / macOS の 3 OS でビルド・テストする）。
+
+### 13.2 OS ごとの読み取り方式（案）
+
+| 項目 | macOS | Linux |
+| --- | --- | --- |
+| API | AppKit `NSPasteboard`（Objective-C ランタイムを P/Invoke で呼ぶ：`objc_msgSend`） | X11：`CLIPBOARD` セレクションと `TARGETS`（Xlib を P/Invoke）。Wayland：`wl-paste --list-types` / `wl-paste --type` もしくは `wlr-data-control` プロトコル |
+| 形式の識別 | UTI（`public.utf8-plain-text`、`public.png` 等）。`pasteboardItems` 単位で複数アイテム | MIME 型（`text/plain;charset=utf-8`、`image/png` 等）と X11 アトム（`UTF8_STRING`、`TARGETS` 等） |
+| 変更検知 | `changeCount`（Windows のシーケンス番号に相当） | X11：XFixes `SelectionNotify`。Wayland：data-control の offer イベント。非対応環境ではポーリング＋内容ハッシュ |
+| 所有者 | 取得不可（`NSWorkspace.frontmostApplication` での推定のみ） | X11：`XGetSelectionOwner` → `_NET_WM_PID`。Wayland：取得不可 |
+| `Id` | null（`FormatKind.Other`） | X11 アトム番号を `Id` に入れることを検討 |
+
+### 13.3 フェーズ 1 で用意済みの備え
+
+- モデル：`Id` は `uint?`、`Owner`・`SequenceNumber` は null 許容。UI とレポートは null を前提に表示する。
+- 解析器：MIME / UTI の形式名も判定対象にしている（`text/plain*`、`text/uri-list`、`text/x-moz-url`、`text/rtf`、`public.rtf`、`public.png`、`public.utf8-plain-text`、`image/*` 等）。macOS / Linux 固有の形式は解析器を追加するだけで対応できる。
+- 変更検知：`IClipboardReader.SupportsChangeDetection` / `GetChangeToken()` で抽象化済み。macOS の `changeCount` はそのまま当てはまる。
+- CLI：`ClipboardReaderFactory.CreateHeadless()` がネイティブ読み取りを返せば、そのまま CLI レポートが使える。
+- 配布：`build.sh --publish osx-arm64` / `linux-x64` で自己完結版を作れる。macOS は `.app` 化と署名・公証、Linux は AppImage 等をフェーズ 2 で検討する。

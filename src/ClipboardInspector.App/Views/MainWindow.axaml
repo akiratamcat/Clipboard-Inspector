@@ -1,0 +1,169 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="using:ClipboardInspector.App.ViewModels"
+        xmlns:loc="using:ClipboardInspector.App.Localization"
+        xmlns:conv="using:ClipboardInspector.App.Converters"
+        xmlns:analysis="using:ClipboardInspector.Core.Analysis"
+        mc:Ignorable="d" d:DesignWidth="1100" d:DesignHeight="700"
+        x:Class="ClipboardInspector.App.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="{x:Static loc:Strings.AppTitle}"
+        Width="1200" Height="760" MinWidth="640" MinHeight="400"
+        WindowStartupLocation="CenterScreen">
+
+  <Window.KeyBindings>
+    <KeyBinding Gesture="F5" Command="{Binding RefreshCommand}" />
+  </Window.KeyBindings>
+
+  <Window.Styles>
+    <Style Selector="TextBox.mono">
+      <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />
+      <Setter Property="FontSize" Value="13" />
+    </Style>
+    <Style Selector="TextBox.readonly">
+      <Setter Property="IsReadOnly" Value="True" />
+      <Setter Property="AcceptsReturn" Value="True" />
+      <Setter Property="TextWrapping" Value="NoWrap" />
+      <Setter Property="VerticalContentAlignment" Value="Top" />
+    </Style>
+    <Style Selector="TextBlock.status.error">
+      <Setter Property="Foreground" Value="#D13438" />
+    </Style>
+  </Window.Styles>
+
+  <DockPanel>
+    <!-- Toolbar -->
+    <Border DockPanel.Dock="Top" Padding="8,6" BorderThickness="0,0,0,1"
+            BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
+      <WrapPanel Orientation="Horizontal" ItemSpacing="8" LineSpacing="4">
+        <Button Name="RefreshButton" Content="{x:Static loc:Strings.Refresh}" Command="{Binding RefreshCommand}"
+                ToolTip.Tip="{x:Static loc:Strings.RefreshTip}" />
+        <CheckBox Name="AutoRefreshCheckBox" Content="{x:Static loc:Strings.AutoRefresh}" IsChecked="{Binding IsAutoRefresh}"
+                  IsEnabled="{Binding IsAutoRefreshAvailable}" ToolTip.Tip="{x:Static loc:Strings.AutoRefreshTip}" />
+        <Separator Width="1" Height="24" Margin="4,0" Background="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+        <Button Name="SaveDataButton" Content="{x:Static loc:Strings.SaveData}" Command="{Binding SaveFormatDataCommand}"
+                IsEnabled="{Binding HasSelection}" ToolTip.Tip="{x:Static loc:Strings.SaveDataTip}" />
+        <Button Name="SaveReportButton" Content="{x:Static loc:Strings.SaveReport}" Command="{Binding SaveReportCommand}"
+                ToolTip.Tip="{x:Static loc:Strings.SaveReportTip}" />
+        <CheckBox Content="{x:Static loc:Strings.IncludeData}" IsChecked="{Binding IncludeDataInReport}"
+                  ToolTip.Tip="{x:Static loc:Strings.IncludeDataTip}" />
+        <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" Width="80" VerticalAlignment="Center" />
+      </WrapPanel>
+    </Border>
+
+    <!-- Snapshot information -->
+    <Border DockPanel.Dock="Top" Padding="10,4" Background="{DynamicResource SystemControlBackgroundBaseLowBrush}">
+      <SelectableTextBlock Name="SnapshotSummaryText" Text="{Binding SnapshotSummary}" TextWrapping="Wrap" />
+    </Border>
+
+    <!-- Status bar -->
+    <Border DockPanel.Dock="Bottom" Padding="10,3" BorderThickness="0,1,0,0"
+            BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
+      <TextBlock Name="StatusText" Classes="status" Classes.error="{Binding HasError}" Text="{Binding StatusMessage}" />
+    </Border>
+
+    <Grid ColumnDefinitions="11*,4,9*" Margin="0">
+      <!-- Format list -->
+      <DataGrid Name="FormatGrid" Grid.Column="0" ItemsSource="{Binding Formats}" SelectedItem="{Binding SelectedFormat}"
+                IsReadOnly="True" SelectionMode="Single" CanUserSortColumns="True" CanUserResizeColumns="True"
+                GridLinesVisibility="Horizontal" HeadersVisibility="Column">
+        <DataGrid.Columns>
+          <DataGridTextColumn x:DataType="vm:FormatEntryViewModel" Header="{x:Static loc:Strings.ColumnIndex}" Binding="{Binding Number}" Width="40" />
+          <DataGridTextColumn x:DataType="vm:FormatEntryViewModel" Header="{x:Static loc:Strings.ColumnId}" Binding="{Binding IdText}" SortMemberPath="SortId" Width="140" />
+          <DataGridTextColumn x:DataType="vm:FormatEntryViewModel" Header="{x:Static loc:Strings.ColumnName}" Binding="{Binding Name}" Width="180" />
+          <DataGridTextColumn x:DataType="vm:FormatEntryViewModel" Header="{x:Static loc:Strings.ColumnKind}" Binding="{Binding KindText}" Width="90" />
+          <DataGridTextColumn x:DataType="vm:FormatEntryViewModel" Header="{x:Static loc:Strings.ColumnStorage}" Binding="{Binding StorageText}" Width="90" />
+          <DataGridTextColumn x:DataType="vm:FormatEntryViewModel" Header="{x:Static loc:Strings.ColumnSize}" Binding="{Binding SizeText}" SortMemberPath="SortSize" Width="90" />
+          <DataGridTextColumn x:DataType="vm:FormatEntryViewModel" Header="{x:Static loc:Strings.ColumnStatus}" Binding="{Binding StatusText}" Width="90" />
+          <DataGridTextColumn x:DataType="vm:FormatEntryViewModel" Header="{x:Static loc:Strings.ColumnSummary}" Binding="{Binding Summary}" Width="320" />
+        </DataGrid.Columns>
+      </DataGrid>
+
+      <GridSplitter Grid.Column="1" ResizeDirection="Columns" Background="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+
+      <!-- Details -->
+      <Grid Grid.Column="2">
+        <TextBlock Text="{x:Static loc:Strings.NoSelection}" IsVisible="{Binding !HasSelection}"
+                   HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.6" />
+        <TabControl Name="DetailTabs" IsVisible="{Binding HasSelection}" Padding="6">
+          <TabItem Name="OverviewTab" Header="{x:Static loc:Strings.TabOverview}">
+            <DataGrid Name="OverviewGrid" ItemsSource="{Binding OverviewProperties}" IsReadOnly="True"
+                      HeadersVisibility="Column" GridLinesVisibility="Horizontal" CanUserSortColumns="False">
+              <DataGrid.Columns>
+                <DataGridTextColumn x:DataType="analysis:AnalysisProperty" Header="{x:Static loc:Strings.ColumnProperty}" Binding="{Binding Name}" Width="200" />
+                <DataGridTextColumn x:DataType="analysis:AnalysisProperty" Header="{x:Static loc:Strings.ColumnValue}" Binding="{Binding Value}" Width="*" />
+              </DataGrid.Columns>
+            </DataGrid>
+          </TabItem>
+
+          <TabItem Name="TextTab" Header="{x:Static loc:Strings.TabText}">
+            <DockPanel>
+              <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="0,0,0,6">
+                <TextBlock Text="{x:Static loc:Strings.Encoding}" VerticalAlignment="Center" />
+                <ComboBox Name="EncodingComboBox" ItemsSource="{Binding Encodings}" SelectedItem="{Binding SelectedEncoding}" MinWidth="140" />
+                <Button Content="{x:Static loc:Strings.Copy}" Command="{Binding CopyTextCommand}" />
+              </StackPanel>
+              <TextBox Name="TextContentBox" Classes="readonly" Text="{Binding TextContent}" />
+            </DockPanel>
+          </TabItem>
+
+          <TabItem Name="HexTab" Header="{x:Static loc:Strings.TabHex}">
+            <DockPanel>
+              <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="0,0,0,6">
+                <Button Content="{x:Static loc:Strings.Copy}" Command="{Binding CopyHexCommand}" />
+              </StackPanel>
+              <TextBox Name="HexBox" Classes="readonly mono" Text="{Binding HexText}" />
+            </DockPanel>
+          </TabItem>
+
+          <TabItem Name="AnalysisTab" Header="{x:Static loc:Strings.TabAnalysis}">
+            <Grid RowDefinitions="Auto,Auto,*,Auto,*">
+              <TextBlock Grid.Row="0" FontWeight="SemiBold" Margin="0,0,0,4" TextWrapping="Wrap">
+                <Run Text="{Binding Analysis.Analyzer, FallbackValue=''}" />
+                <Run Text=": " />
+                <Run Text="{Binding Analysis.Summary, FallbackValue=''}" />
+              </TextBlock>
+              <Border Grid.Row="1" IsVisible="{Binding HasAnalysisWarnings}" Background="#33FFB900" Padding="6" Margin="0,0,0,4" CornerRadius="3">
+                <SelectableTextBlock Name="AnalysisWarningsText" Text="{Binding AnalysisWarnings}" TextWrapping="Wrap" />
+              </Border>
+              <DataGrid Name="AnalysisGrid" Grid.Row="2" ItemsSource="{Binding Analysis.Properties, FallbackValue={x:Null}}" IsReadOnly="True"
+                        HeadersVisibility="Column" GridLinesVisibility="Horizontal" CanUserSortColumns="False">
+                <DataGrid.Columns>
+                  <DataGridTextColumn x:DataType="analysis:AnalysisProperty" Header="{x:Static loc:Strings.ColumnProperty}" Binding="{Binding Name}" Width="200" />
+                  <DataGridTextColumn x:DataType="analysis:AnalysisProperty" Header="{x:Static loc:Strings.ColumnValue}" Binding="{Binding Value}" Width="*" />
+                </DataGrid.Columns>
+              </DataGrid>
+              <TextBlock Grid.Row="3" Text="{x:Static loc:Strings.AnalyzedText}" FontWeight="SemiBold" Margin="0,6,0,2" IsVisible="{Binding HasAnalysisText}" />
+              <TextBox Name="AnalysisTextBox" Grid.Row="4" Classes="readonly" Text="{Binding Analysis.Text, FallbackValue=''}" IsVisible="{Binding HasAnalysisText}" />
+            </Grid>
+          </TabItem>
+
+          <TabItem Name="PreviewTab" Header="{x:Static loc:Strings.TabPreview}">
+            <Grid>
+              <TextBlock Text="{x:Static loc:Strings.NoPreview}" IsVisible="{Binding !HasPreview}"
+                         HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.6" />
+              <ScrollViewer IsVisible="{Binding HasPreview}" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                <Border Padding="8" HorizontalAlignment="Left" VerticalAlignment="Top">
+                  <Border.Background>
+                    <VisualBrush TileMode="Tile" SourceRect="0,0,16,16" DestinationRect="0,0,16,16">
+                      <VisualBrush.Visual>
+                        <Canvas Width="16" Height="16" Background="#FFFFFF">
+                          <Rectangle Width="8" Height="8" Fill="#DDDDDD" />
+                          <Rectangle Canvas.Left="8" Canvas.Top="8" Width="8" Height="8" Fill="#DDDDDD" />
+                        </Canvas>
+                      </VisualBrush.Visual>
+                    </VisualBrush>
+                  </Border.Background>
+                  <Image Name="PreviewImage" Stretch="None"
+                         Source="{Binding PreviewImageData, Converter={x:Static conv:BytesToBitmapConverter.Instance}}" />
+                </Border>
+              </ScrollViewer>
+            </Grid>
+          </TabItem>
+        </TabControl>
+      </Grid>
+    </Grid>
+  </DockPanel>
+</Window>

@@ -1,0 +1,79 @@
+# Clipboard Inspector
+
+クリップボードの中身を、形式（フォーマット）ごとに生データから解析結果まで詳しく調べる GUI ツールです。
+C# / .NET 10 と [Avalonia UI](https://avaloniaui.net/) で作っています。
+
+[English README](README.md)
+
+> 状況：開発初期（v0.1）。Windows は全機能に対応しています。macOS / Linux は現在、Avalonia API による
+> 基本表示（形式名とデータ）のみで、OS ネイティブの詳細読み取りは今後対応予定です。
+
+## 機能
+
+- クリップボード上の全形式を格納順に一覧表示：ID（10 進・16 進）、名前、種別（標準／登録／プライベート／GDI オブジェクト）、
+  格納方式（メモリ／ビットマップ／拡張メタファイル／パレット）、サイズ、読み取り状態
+- スナップショット情報：取得日時、シーケンス番号、所有者プロセスとウィンドウクラス
+- クリップボード変更時の自動更新（OFF 可）、**F5** で手動更新
+- 選択した形式の表示
+  - **概要**：基本情報と解析の要約
+  - **テキスト**：文字コードを切り替えて表示（UTF-8、UTF-16LE/BE、ANSI、OEM、Latin-1）
+  - **16進**：16 進ダンプ（先頭 64 KiB）
+  - **解析**：構造の解析結果（下記）
+  - **プレビュー**：画像（DIB/DIBV5、PNG、JPEG、GIF、BMP）
+- 解析対象：CF_TEXT / CF_UNICODETEXT、HTML Format（ヘッダとオフセットの検査）、CF_HDROP、FileName(W)、
+  CF_DIB / CF_DIBV5、PNG / JPEG / GIF / BMP、CF_LOCALE、DropEffect、Rich Text Format（本文抽出）、URL、
+  CF_BITMAP、CF_ENHMETAFILE、CF_METAFILEPICT、CF_PALETTE。その他はシグネチャから内容を推定
+- 形式の生データ保存、クリップボード全体の JSON レポート保存（データの Base64 同梱も可）
+- 自動化向けのコマンドラインモード
+- 英語・日本語 UI（OS の表示言語に従う）
+- **コピー** ボタンを押したとき以外はクリップボードに書き込みません。ネットワーク通信もしません
+
+## コマンドライン
+
+```text
+ClipboardInspector --report clipboard.json [--include-data]
+ClipboardInspector --report -          # JSON を標準出力へ
+ClipboardInspector --version
+ClipboardInspector --help
+```
+
+終了コード：`0` 成功、`1` 失敗（クリップボードがロックされている等）、`2` 引数誤り・非対応 OS。
+
+## ビルド
+
+必要なもの：[.NET SDK 10](https://dotnet.microsoft.com/download)
+
+```powershell
+./scripts/build.ps1                                  # 復元・ビルド・テスト（Release）
+./scripts/build.ps1 -Coverage                        # カバレッジ収集付き
+./scripts/build.ps1 -Publish -Runtime win-x64        # 自己完結・単一 exe を artifacts/publish に出力
+```
+
+Linux / macOS では `./scripts/build.sh`（`--publish linux-x64`）。
+
+ソースから実行：`dotnet run --project src/ClipboardInspector.App`
+
+### テスト
+
+| プロジェクト | 内容 |
+| --- | --- |
+| `ClipboardInspector.Core.Tests` | 解析器、テキスト・16 進整形、レポート、CLI、壊れたデータへの耐性の単体テスト |
+| `ClipboardInspector.Platform.Windows.Tests` | 実際の Windows クリップボードを使う結合テスト（テスト前に退避し、終了後に復元） |
+| `ClipboardInspector.App.Tests` | ViewModel のテストとヘッドレス UI テスト（Avalonia.Headless） |
+
+テストプロセスがクリップボードを開けない状況（画面ロック中、切断されたリモートデスクトップ、制限付きサンドボックス等）では、Windows 結合テストはスキップされます。
+`CLIPBOARD_TESTS_REQUIRED=1`（または `build.ps1 -RequireClipboard`）を指定すると、スキップせず失敗にします。
+
+## フォルダ構成
+
+```text
+docs/        要件書・設計書・レビュー記録・テスト報告
+src/         ClipboardInspector.Core / .Platform.Windows / .App
+tests/       テストプロジェクト
+scripts/     ビルドスクリプト
+.github/     CI（Windows・Linux・macOS）
+```
+
+## ライセンス
+
+[MIT](LICENSE)。第三者コンポーネントは [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) を参照してください。

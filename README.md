@@ -1,0 +1,79 @@
+# Clipboard Inspector
+
+A GUI tool to inspect everything on the clipboard: every format, its raw bytes, and decoded details.
+Built with C# / .NET 10 and [Avalonia UI](https://avaloniaui.net/).
+
+[日本語 README](README.ja.md)
+
+> Status: early development (v0.1). Windows is fully supported. macOS and Linux currently have a basic viewer
+> (format names and data via the Avalonia API); native detailed readers are planned.
+
+## Features
+
+- Lists all clipboard formats in enumeration order: ID (decimal/hex), name, kind (standard / registered / private /
+  GDI object), storage (memory / bitmap / enhanced metafile / palette), size and read status.
+- Snapshot information: capture time, clipboard sequence number, owner process and window class.
+- Auto refresh when the clipboard changes (can be turned off), manual refresh with **F5**.
+- Views for the selected format:
+  - **Overview** – basic properties and analysis summary
+  - **Text** – decoded text with selectable encoding (UTF-8, UTF-16LE/BE, ANSI, OEM, Latin-1)
+  - **Hex** – classic hex dump (first 64 KiB)
+  - **Analysis** – parsed structure (see below)
+  - **Preview** – images (DIB/DIBV5, PNG, JPEG, GIF, BMP)
+- Analyzers: CF_TEXT / CF_UNICODETEXT, HTML Format (header and offset validation), CF_HDROP, FileName(W),
+  CF_DIB / CF_DIBV5, PNG / JPEG / GIF / BMP, CF_LOCALE, DropEffect, Rich Text Format (plain text extraction),
+  URLs, CF_BITMAP, CF_ENHMETAFILE, CF_METAFILEPICT, CF_PALETTE, and signature sniffing for everything else.
+- Save the raw data of a format, or a JSON report of the whole clipboard (optionally with Base64 data).
+- Command line mode for automation.
+- English and Japanese UI (follows the OS UI language).
+- Never writes to the clipboard unless you press a **Copy** button, and never uses the network.
+
+## Command line
+
+```text
+ClipboardInspector --report clipboard.json [--include-data]
+ClipboardInspector --report -          # write JSON to standard output
+ClipboardInspector --version
+ClipboardInspector --help
+```
+
+Exit codes: `0` success, `1` failure (e.g. clipboard locked), `2` invalid arguments or unsupported platform.
+
+## Build
+
+Requirements: [.NET SDK 10](https://dotnet.microsoft.com/download).
+
+```powershell
+./scripts/build.ps1                                  # restore, build, test (Release)
+./scripts/build.ps1 -Coverage                        # with code coverage
+./scripts/build.ps1 -Publish -Runtime win-x64        # self-contained single-file exe in artifacts/publish
+```
+
+On Linux/macOS: `./scripts/build.sh` (`--publish linux-x64`).
+
+Run from source: `dotnet run --project src/ClipboardInspector.App`.
+
+### Tests
+
+| Project | Contents |
+| --- | --- |
+| `ClipboardInspector.Core.Tests` | Unit tests for analyzers, text/hex formatting, reports, CLI, robustness against malformed data |
+| `ClipboardInspector.Platform.Windows.Tests` | Integration tests against the real Windows clipboard (the clipboard is backed up and restored) |
+| `ClipboardInspector.App.Tests` | View model tests and headless UI tests (Avalonia.Headless) |
+
+The Windows integration tests are skipped when the test process cannot open the clipboard (for example while the
+workstation is locked, in a disconnected remote desktop session, or inside a restricted sandbox). Set `CLIPBOARD_TESTS_REQUIRED=1` (or `build.ps1 -RequireClipboard`) to make them fail instead.
+
+## Project layout
+
+```text
+docs/        requirements, design, reviews, test report (Japanese)
+src/         ClipboardInspector.Core / .Platform.Windows / .App
+tests/       test projects
+scripts/     build scripts
+.github/     CI (Windows, Linux, macOS)
+```
+
+## License
+
+[MIT](LICENSE). Third-party components are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
