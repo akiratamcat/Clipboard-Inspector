@@ -65,7 +65,7 @@ public static class TextDecoder
     public static TextEncodingKind DefaultFor(ClipboardFormatEntry entry)
     {
         ArgumentNullException.ThrowIfNull(entry);
-        switch (entry.Id)
+        switch (entry.Win32FormatId)
         {
             case StandardFormats.CF_UNICODETEXT:
                 return TextEncodingKind.Utf16LE;

@@ -273,8 +273,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
             return null;
         }
 
-        return previous.Id is { } id
-            ? rows.FirstOrDefault(r => r.Entry.Id == id)
+        return previous.Win32FormatId is { } id
+            ? rows.FirstOrDefault(r => r.Entry.Win32FormatId == id)
             : rows.FirstOrDefault(r => r.Entry.Name == previous.Name);
     }
 
@@ -342,7 +342,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         HexText = HexDumpFormatter.Format(e.Data);
         var overview = new List<AnalysisProperty>
         {
-            new(Strings.PropId, e.IdDisplay),
+            new(Strings.PropId, e.Win32FormatIdDisplay),
             new(Strings.PropName, e.Name),
             new(Strings.PropKind, Strings.KindName(e.Kind)),
             new(Strings.PropStorage, Strings.StorageName(e.Storage)),

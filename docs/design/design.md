@@ -70,7 +70,7 @@ enum EntryStatus { Ok, Truncated, Unreadable, Error }
 
 sealed record ClipboardFormatEntry(
     int Index,              // 0 起点、列挙順
-    uint? Id,               // 他 OS では null
+    uint? Win32FormatId,    // Windows の形式番号（CF_* / 登録形式）。他 OS では常に null（X11 の Atom なども入れない。解析器が CF_* と比較するため）
     string Name,
     FormatKind Kind,
     StorageKind Storage,

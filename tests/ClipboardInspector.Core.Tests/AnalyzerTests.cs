@@ -347,6 +347,26 @@ public class AnalyzerTests
         Assert.IsType<SignatureSniffer>(registry.Select(TestData.Named("x", [1])));
     }
 
+    [Theory]
+    [InlineData(StandardFormats.CF_TEXT)]
+    [InlineData(StandardFormats.CF_UNICODETEXT)]
+    [InlineData(StandardFormats.CF_HDROP)]
+    [InlineData(StandardFormats.CF_DIB)]
+    [InlineData(StandardFormats.CF_DIBV5)]
+    [InlineData(StandardFormats.CF_LOCALE)]
+    [InlineData(StandardFormats.CF_METAFILEPICT)]
+    public void Entries_without_a_Win32_format_id_are_not_matched_by_Windows_ids(uint id)
+    {
+        // Readers for other platforms leave Win32FormatId null (even when they have numeric ids such as X11
+        // atoms), so analyzers keyed on CF_* identifiers must not pick these entries up.
+        var data = Enumerable.Repeat((byte)0x41, 64).ToArray();
+        var windows = TestData.Entry(id, null, data);
+        var other = windows with { Win32FormatId = null, Name = "x-test/format", Kind = FormatKind.Other, Storage = StorageKind.Memory };
+
+        Assert.IsNotType<SignatureSniffer>(AnalyzerRegistry.CreateDefault().Select(windows));
+        Assert.IsType<SignatureSniffer>(AnalyzerRegistry.CreateDefault().Select(other));
+    }
+
     private sealed class ThrowingAnalyzer : IFormatAnalyzer
     {
         public bool ThrowInCanAnalyze { get; init; }

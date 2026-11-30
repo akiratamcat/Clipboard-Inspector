@@ -25,10 +25,10 @@ public sealed class FormatEntryViewModel
     public int Number => Entry.Index + 1;
 
     /// <summary>Gets the identifier for display.</summary>
-    public string IdText => Entry.IdDisplay;
+    public string IdText => Entry.Win32FormatIdDisplay;
 
     /// <summary>Gets the identifier for sorting.</summary>
-    public long SortId => Entry.Id is { } id ? id : -1L;
+    public long SortId => Entry.Win32FormatId is { } id ? id : -1L;
 
     /// <summary>Gets the format name.</summary>
     public string Name => Entry.Name;

@@ -2,7 +2,11 @@ namespace ClipboardInspector.Core.Model;
 
 /// <summary>One data representation (format) found on the clipboard.</summary>
 /// <param name="Index">Zero-based position in enumeration order.</param>
-/// <param name="Id">Numeric format identifier, or <c>null</c> on platforms without one.</param>
+/// <param name="Win32FormatId">
+/// Windows clipboard format identifier (<c>CF_*</c> or a registered format), or <c>null</c> on other platforms.
+/// Analyzers compare it with the <c>CF_*</c> constants, so readers for other platforms must leave it <c>null</c>
+/// even when the platform has numeric identifiers of its own (for example X11 atoms); use <paramref name="Name"/> there.
+/// </param>
 /// <param name="Name">Format name.</param>
 /// <param name="Kind">Category of the identifier.</param>
 /// <param name="Storage">How the data is stored.</param>
@@ -12,7 +16,7 @@ namespace ClipboardInspector.Core.Model;
 /// <param name="Message">Reason for Unreadable/Error, or a note.</param>
 public sealed record ClipboardFormatEntry(
     int Index,
-    uint? Id,
+    uint? Win32FormatId,
     string Name,
     FormatKind Kind,
     StorageKind Storage,
@@ -21,11 +25,11 @@ public sealed record ClipboardFormatEntry(
     EntryStatus Status,
     string? Message = null)
 {
-    /// <summary>Formats the identifier as <c>13 (0x000D)</c>; empty when there is none.</summary>
-    public string IdDisplay => Id is { } id ? $"{id} (0x{id:X4})" : string.Empty;
+    /// <summary>Formats the Windows format identifier as <c>13 (0x000D)</c>; empty when there is none.</summary>
+    public string Win32FormatIdDisplay => Win32FormatId is { } id ? $"{id} (0x{id:X4})" : string.Empty;
 
-    /// <summary>Identifier in hexadecimal (<c>0x000D</c>), or <c>null</c>.</summary>
-    public string? IdHex => Id is { } id ? $"0x{id:X4}" : null;
+    /// <summary>Windows format identifier in hexadecimal (<c>0x000D</c>), or <c>null</c>.</summary>
+    public string? Win32FormatIdHex => Win32FormatId is { } id ? $"0x{id:X4}" : null;
 
     /// <summary>True when the data has been read (fully or partially).</summary>
     public bool HasData => Status is EntryStatus.Ok or EntryStatus.Truncated;

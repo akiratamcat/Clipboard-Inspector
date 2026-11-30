@@ -185,13 +185,13 @@ public class StandardFormatsTests
     public void Entry_display_helpers()
     {
         var entry = TestData.Entry(13, null, [1, 2]);
-        Assert.Equal("13 (0x000D)", entry.IdDisplay);
-        Assert.Equal("0x000D", entry.IdHex);
+        Assert.Equal("13 (0x000D)", entry.Win32FormatIdDisplay);
+        Assert.Equal("0x000D", entry.Win32FormatIdHex);
         Assert.True(entry.HasData);
 
-        var noId = entry with { Id = null, Status = EntryStatus.Unreadable };
-        Assert.Equal(string.Empty, noId.IdDisplay);
-        Assert.Null(noId.IdHex);
+        var noId = entry with { Win32FormatId = null, Status = EntryStatus.Unreadable };
+        Assert.Equal(string.Empty, noId.Win32FormatIdDisplay);
+        Assert.Null(noId.Win32FormatIdHex);
         Assert.False(noId.HasData);
     }
 

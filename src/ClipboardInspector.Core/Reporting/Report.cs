@@ -23,6 +23,10 @@ public sealed record ReportDocument(
 public sealed record ReportOwner(int? ProcessId, string? ProcessName, string? WindowClass);
 
 /// <summary>One format in the report.</summary>
+/// <remarks>
+/// <c>Id</c>/<c>IdHex</c> hold <see cref="ClipboardFormatEntry.Win32FormatId"/> (null on non-Windows platforms).
+/// The JSON names are kept as <c>id</c>/<c>idHex</c> for schema version 1.
+/// </remarks>
 public sealed record ReportFormat(
     int Index,
     uint? Id,
@@ -74,8 +78,8 @@ public static class ReportBuilder
             var a = analyzers.Analyze(f);
             return new ReportFormat(
                 f.Index,
-                f.Id,
-                f.IdHex,
+                f.Win32FormatId,
+                f.Win32FormatIdHex,
                 f.Name,
                 f.Kind.ToString(),
                 f.Storage.ToString(),

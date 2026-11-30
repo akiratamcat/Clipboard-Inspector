@@ -15,7 +15,7 @@ public class Win32ClipboardReaderTests
 
     private static byte[] Utf16Z(string s) => Encoding.Unicode.GetBytes(s + "\0");
 
-    private static ClipboardFormatEntry Find(ClipboardSnapshot s, uint id) => s.Formats.Single(f => f.Id == id);
+    private static ClipboardFormatEntry Find(ClipboardSnapshot s, uint id) => s.Formats.Single(f => f.Win32FormatId == id);
 
     [WindowsFact]
     public async Task Reads_unicode_text_and_synthesized_formats()
@@ -32,8 +32,8 @@ public class Win32ClipboardReaderTests
         Assert.Equal(0, text.Index);
 
         // Windows synthesizes CF_TEXT / CF_OEMTEXT / CF_LOCALE from CF_UNICODETEXT.
-        Assert.Contains(snapshot.Formats, f => f.Id == StandardFormats.CF_TEXT && f.Status == EntryStatus.Ok);
-        Assert.Contains(snapshot.Formats, f => f.Id == StandardFormats.CF_LOCALE);
+        Assert.Contains(snapshot.Formats, f => f.Win32FormatId == StandardFormats.CF_TEXT && f.Status == EntryStatus.Ok);
+        Assert.Contains(snapshot.Formats, f => f.Win32FormatId == StandardFormats.CF_LOCALE);
 
         var analysis = AnalyzerRegistry.CreateDefault().Analyze(text);
         Assert.Equal("テスト text", analysis.Text);

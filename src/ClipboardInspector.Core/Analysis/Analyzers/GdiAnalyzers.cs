@@ -149,7 +149,7 @@ public sealed class MetafilePictAnalyzer : IFormatAnalyzer
 
     /// <inheritdoc/>
     public bool CanAnalyze(ClipboardFormatEntry entry) =>
-        entry.Id is StandardFormats.CF_METAFILEPICT or StandardFormats.CF_DSPMETAFILEPICT;
+        entry.Win32FormatId is StandardFormats.CF_METAFILEPICT or StandardFormats.CF_DSPMETAFILEPICT;
 
     /// <inheritdoc/>
     public AnalysisResult Analyze(ClipboardFormatEntry entry)

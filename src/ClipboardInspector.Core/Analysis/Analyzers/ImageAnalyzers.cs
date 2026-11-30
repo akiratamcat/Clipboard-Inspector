@@ -187,7 +187,7 @@ public sealed class DibAnalyzer : IFormatAnalyzer
     public string Name => "DIB";
 
     /// <inheritdoc/>
-    public bool CanAnalyze(ClipboardFormatEntry entry) => entry.Id is StandardFormats.CF_DIB or StandardFormats.CF_DIBV5;
+    public bool CanAnalyze(ClipboardFormatEntry entry) => entry.Win32FormatId is StandardFormats.CF_DIB or StandardFormats.CF_DIBV5;
 
     /// <summary>Returns the name of a BITMAPINFOHEADER compression value.</summary>
     public static string CompressionName(uint value) => value switch

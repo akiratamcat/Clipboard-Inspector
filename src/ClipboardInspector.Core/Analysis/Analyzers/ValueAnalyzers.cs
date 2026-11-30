@@ -11,7 +11,7 @@ public sealed class LocaleAnalyzer : IFormatAnalyzer
     public string Name => "Locale";
 
     /// <inheritdoc/>
-    public bool CanAnalyze(ClipboardFormatEntry entry) => entry.Id == StandardFormats.CF_LOCALE;
+    public bool CanAnalyze(ClipboardFormatEntry entry) => entry.Win32FormatId == StandardFormats.CF_LOCALE;
 
     /// <inheritdoc/>
     public AnalysisResult Analyze(ClipboardFormatEntry entry)
