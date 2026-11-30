@@ -70,7 +70,7 @@ OS のクリップボードに格納されている内容を、形式（フォ�
 | ID | 要件 | 優先度 |
 | --- | --- | --- |
 | FR-10 | 選択した形式のデータを 16 進ダンプ（オフセット、16 バイト/行、ASCII 欄）で表示する。表示は先頭 64 KiB までとし、超える場合はその旨を表示する。 | 必須 |
-| FR-11 | 選択した形式のデータをテキストとして表示する。文字コードは形式から自動判定し（CF_UNICODETEXT＝UTF-16LE、CF_TEXT＝システムの ANSI コードページ、CF_OEMTEXT＝OEM コードページ、HTML Format＝UTF-8 など）、利用者が UTF-8 / UTF-16LE / UTF-16BE / ANSI / OEM / Latin-1 から切り替えられる。終端の NUL 文字以降は表示しない。表示は先頭 1 MiB 相当までとする。 | 必須 |
+| FR-11 | 選択した形式のデータをテキストとして表示する。文字コードは形式から自動判定し（CF_UNICODETEXT＝UTF-16LE、CF_TEXT＝システムの ANSI コードページ、CF_OEMTEXT＝OEM コードページ、HTML Format＝UTF-8 など）、利用者が UTF-8 / UTF-16LE / UTF-16BE / ANSI / OEM / Latin-1 から切り替えられる（ANSI / OEM は Windows のみ）。終端の NUL 文字以降は表示しない。表示は先頭 1 MiB 相当までとする。 | 必須 |
 | FR-12 | 画像データをプレビュー表示する。対象：CF_DIB、CF_DIBV5、PNG（形式名 "PNG" / "image/png" またはシグネチャ一致）、JPEG、GIF、BMP。画像の幅・高さ・ビット深度も表示する。 | 必須 |
 | FR-13 | 次の形式を解析し、項目と値の表で表示する（5.3 節）。 | 必須 |
 | FR-14 | 解析器を持たない形式でも、先頭バイトのシグネチャ（PNG、JPEG、GIF、ZIP、PDF、RTF、UTF-8/16 BOM 等）から内容の種類を推定して表示する。 | 推奨 |

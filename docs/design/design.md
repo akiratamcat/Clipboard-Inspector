@@ -3,7 +3,7 @@
 | 項目 | 内容 |
 | --- | --- |
 | 文書 ID | DES-001 |
-| 版 | 1.2 |
+| 版 | 1.3 |
 | 作成日 | 2026-11-30 |
 | 入力 | REQ-001 要件書 版 1.1 |
 
@@ -15,6 +15,7 @@
 | 1.0 | 2026-11-30 | レビュー（docs/reviews/design-review.md、指摘 D-01〜D-20）を反映 |
 | 1.1 | 2026-11-30 | 整合性確認（I-03 等）を反映。性能テスト、OSS 文書、自動更新の既定値を追記 |
 | 1.2 | 2026-12-01 | 実装時の変更を反映（レポートのデータ同梱はチェックボックスで指定、`IUserInteraction` の形、`ClipboardReaderFactory`、結合テストのスキップ条件）。13 章「macOS / Linux 版への拡張方針」を追加 |
+| 1.3 | 2026-12-01 | 他 OS 対応に向けたシンボル名の見直し（`Win32FormatId`、`Win32ClipboardFormats`、`StorageKind`／`FormatKind` の値、`AccessRetry*`、`TryCreateNative`、`GetSequenceNumber`、`CfHtmlAnalyzer`、Windows 用解析器の名前空間、ANSI/OEM は Windows のみ）。レポートのスキーマを版 2 に。13.4「命名方針」を追加 |
 
 ## 1. 技術選定
 
@@ -100,13 +101,13 @@ sealed record ClipboardSnapshot(
 interface IClipboardReader {
     string PlatformName { get; }
     bool SupportsChangeDetection { get; }
-    long? GetChangeToken();   // 軽量。クリップボードが変われば値が変わる。非対応なら null
+    long? GetSequenceNumber();   // 軽量。クリップボードが変われば値が変わる。非対応なら null
     Task<ClipboardSnapshot> CaptureAsync(CaptureOptions options, CancellationToken ct = default);
 }
 sealed record CaptureOptions {
     long MaxBytesPerFormat = 256 MiB;
-    int OpenRetryCount = 10;
-    TimeSpan OpenRetryInterval = 30 ms;
+    int AccessRetryCount = 10;
+    TimeSpan AccessRetryInterval = 30 ms;
 }
 class ClipboardAccessException : Exception  // クリップボードを開けない等
 ```
@@ -115,7 +116,7 @@ class ClipboardAccessException : Exception  // クリップボードを開けな
 
 `CaptureAsync` は `Task.Run` でスレッドプール上で実行する（NFR-02, D-03）。`OpenClipboard(NULL)` は呼び出しスレッドを問わない。
 
-1. `OpenClipboard(NULL)` を `OpenRetryCount` 回、`OpenRetryInterval` 間隔で試行（FR-05）。すべて失敗したら `ClipboardAccessException`（Win32 エラーコード付き）。
+1. `OpenClipboard(NULL)` を `AccessRetryCount` 回、`AccessRetryInterval` 間隔で試行（FR-05）。すべて失敗したら `ClipboardAccessException`（Win32 エラーコード付き）。
 2. `EnumClipboardFormats` で順に列挙。
 3. 形式ごとに格納方式を決めて読み取る（下表）。個々の失敗はその形式の `Error` とし、処理は続ける。
 4. `GetClipboardOwner` → `GetWindowThreadProcessId`・`GetClassName` → `Process.GetProcessById` で所有者を求める。失敗した項目は null。
@@ -136,7 +137,7 @@ class ClipboardAccessException : Exception  // クリップボードを開けな
 
 形式名：標準形式は内部表（`Win32ClipboardFormats`）、0xC000 以上は `GetClipboardFormatName`、その他は `"Private 0x0200"`、`"GDI object 0x0300"`、`"Unknown 0x0042"` 等の生成名。
 
-`GetChangeToken()` は `GetClipboardSequenceNumber()` を返す。
+`GetSequenceNumber()` は `GetClipboardSequenceNumber()` を返す。
 
 ### 4.3 AvaloniaClipboardReader（App、非 Windows 用・フェーズ 1 基本版）
 
@@ -173,7 +174,7 @@ sealed record ImagePreview(byte[] EncodedData, string Format, int? Width, int? H
 | 2 | EnhMetaFileAnalyzer | Storage = GdiEnhancedMetafile | rclBounds, rclFrame, nVersion, nBytes, nRecords, nHandles, 説明文字列 |
 | 3 | PaletteAnalyzer | Storage = GdiPalette | 件数、先頭 16 件の RGB |
 | 4 | TextAnalyzer | ID 1/7/13、名前 text/plain 系 | 文字コード、文字数、行数、終端 NUL |
-| 5 | HtmlFormatAnalyzer | 名前 "HTML Format" | ヘッダ各値、オフセット検査、フラグメント本文 |
+| 5 | CfHtmlAnalyzer | 名前 "HTML Format" | ヘッダ各値、オフセット検査、フラグメント本文 |
 | 6 | HdropAnalyzer | ID 15 | pFiles, pt, fNC, fWide, ファイル一覧 |
 | 7 | FileNameAnalyzer | "FileName", "FileNameW" | パス |
 | 8 | DibAnalyzer | ID 8 / 17 | ヘッダ各項目、色マスク、BMP 化してプレビュー |
@@ -185,6 +186,8 @@ sealed record ImagePreview(byte[] EncodedData, string Format, int? Width, int? H
 | 14 | ImageAnalyzer | 名前 PNG/JFIF/GIF/image/* またはシグネチャ一致 | 形式、幅、高さ、ビット深度、プレビュー |
 | 末尾 | SignatureSniffer | その他すべて | 推定した内容の種類（PNG, JPEG, GIF, BMP, ZIP, PDF, RTF, OLE 複合文書, XML, HTML, UTF-8/UTF-16 BOM, UTF-16LE テキスト推定, ASCII/UTF-8 テキスト推定, バイナリ） |
 
+Windows 固有の形式だけを扱う解析器（BitmapHandle、EnhMetaFile、Palette、CfHtml、Hdrop、FileName、Dib、MetafilePict、Locale、DropEffect）は `Analysis/Analyzers/Windows`（名前空間 `ClipboardInspector.Core.Analysis.Analyzers.Windows`）に置く。他は複数 OS の形式名を扱う共通の解析器。レポートに出る解析器名（`Name`）はクラス名と独立しており、改名しても変わらない。
+
 DibAnalyzer の BMP 化：`bfOffBits = 14 + biSize + マスク（BI_BITFIELDS かつ biSize==40 なら 12、BI_ALPHABITFIELDS なら 16）+ 色テーブル（biClrUsed、0 かつ biBitCount<=8 なら 2^biBitCount）× 4`。
 
 バイト列の読み出しは境界検査付きの `ByteReader`（リトルエンディアン）で行い、範囲外は例外ではなく `Warnings` に記録する。
@@ -193,7 +196,7 @@ DibAnalyzer の BMP 化：`bfOffBits = 14 + biSize + マスク（BI_BITFIELDS �
 
 - `TextEncodingKind { Utf8, Utf16LE, Utf16BE, Ansi, Oem, Latin1 }`
 - `TextDecoder.DefaultFor(entry)`：ID 13 → Utf16LE、ID 1 → Ansi、ID 7 → Oem、"HTML Format"/"Rich Text Format" → Utf8（RTF は ASCII 互換のため）、名前の末尾が "W" の既知形式 → Utf16LE、その他はシグネチャ（BOM、UTF-16 推定）で判定、既定は Utf8。
-- ANSI/OEM は `CultureInfo.CurrentCulture.TextInfo.ANSICodePage / OEMCodePage` と `CodePagesEncodingProvider` を使う。
+- ANSI/OEM は `CultureInfo.CurrentCulture.TextInfo.ANSICodePage / OEMCodePage` と `CodePagesEncodingProvider` を使う。Windows のコードページの概念なので、選択肢（`TextDecoder.GetSelectableEncodings`）に出すのは Windows だけ。他 OS で自動判定が ANSI/OEM になった場合は UTF-8 で表示する。
 - `TextDecoder.Decode(bytes, kind, maxBytes)`：BOM を除き、最初の NUL（UTF-16 は 2 バイト単位）で打ち切る。`maxBytes`（1 MiB）超は切り詰めて `IsTruncated` を返す（D-14）。
 - `HexDumpFormatter.Format(bytes, maxBytes = 64 KiB)`：`00000000  48 65 6C 6C 6F 00 ...  |Hello.|` 形式（8 バイトごとに区切り空白）。超過時は末尾に省略行を付ける（D-14）。
 
@@ -203,7 +206,7 @@ DibAnalyzer の BMP 化：`bfOffBits = 14 + biSize + マスク（BI_BITFIELDS �
 +------------------------------------------------------------------------+
 | [更新 F5] [x 自動更新] [データ保存] [レポート保存]                          |
 +------------------------------------------------------------------------+
-| 取得: 12:34:56  Seq: 1234  所有者: notepad (PID 5678)  形式: 6  合計: 2KB |
+| 取得: 12:34:56  シーケンス番号: 1234  所有者: notepad (PID 5678)  形式: 6  合計: 2KB |
 +------------------------------+-----------------------------------------+
 | # | ID | 名前 | 種別 | 格納 |  | [概要][テキスト][16進][解析][プレビュー]   |
 |   サイズ | 状態  (DataGrid)  |                                         |
@@ -226,14 +229,14 @@ DibAnalyzer の BMP 化：`bfOffBits = 14 + biSize + マスク（BI_BITFIELDS �
   - 状態（`IsAutoRefresh` の既定は true）：`Formats`（`ObservableCollection<FormatEntryViewModel>`）、`SelectedFormat`、`Snapshot`、`SnapshotSummary`、`IsAutoRefresh`、`IsAutoRefreshAvailable`、`IsBusy`、`StatusMessage`、`HasError`。
   - 選択形式の表示：`HexText`、`SelectedEncoding`、`TextContent`、`AnalysisResult`、`PreviewImageData`（`byte[]?`、D-12）。
   - コマンド：`RefreshCommand`、`SaveFormatDataCommand`、`SaveReportCommand`（データ同梱はツールバーのチェックボックス `IncludeDataInReport` で指定。確認ダイアログは使わない）、`CopyHexCommand`、`CopyTextCommand`。
-  - `CheckForChangesAsync()`：`GetChangeToken()` が前回値と異なれば `RefreshAsync()`。
+  - `CheckForChangesAsync()`：`GetSequenceNumber()` が前回値と異なれば `RefreshAsync()`。
   - 重複防止（D-02）：取得中に要求が来たら `_pendingRefresh = true` とし、完了後に 1 回だけ再実行。後から来た要求の呼び出し元にも実行中のタスクを返し、それを含む更新の完了まで待てるようにする（B-06）。
   - 選択維持（D-13）：再取得前の選択の `Id`（なければ `Name`）で新しい一覧から探す。なければ先頭。
   - 失敗時（FR-05）：前回の一覧を残し、`StatusMessage` にエラー、`HasError = true`。
 - `FormatEntryViewModel`：表示用文字列と、解析結果・16 進・テキストの遅延計算（キャッシュ）。
 - `ChangeMonitor`（View 側）：`DispatcherTimer` 300 ms で `CheckForChangesAsync()` を呼ぶ（NFR-03）。`IsAutoRefresh` が偽、または非対応なら何もしない。
 - `IUserInteraction`：`PickSaveFileAsync(title, suggestedName, fileTypeName, extension)` → `SaveTarget?`（書き込みストリームと表示名）、`SetClipboardTextAsync(text)`。実装は `AvaloniaUserInteraction`（`TopLevel.StorageProvider` / `Clipboard`）。
-- `ClipboardReaderFactory`：OS に応じて読み取りクラスを選ぶ唯一の場所。`CreateHeadless()`（CLI 用、Windows は `Win32ClipboardReader`、他 OS は現状 null）と `Create(TopLevel)`（GUI 用、ネイティブ読み取りがなければ `AvaloniaClipboardReader`）。
+- `ClipboardReaderFactory`：OS に応じて読み取りクラスを選ぶ唯一の場所。`TryCreateNative()`（CLI 用、Windows は `Win32ClipboardReader`、他 OS は現状 null）と `Create(TopLevel)`（GUI 用、ネイティブ読み取りがなければ `AvaloniaClipboardReader`）。
 - `BytesToBitmapConverter`：`byte[]` → `Bitmap`。失敗時は null。
 
 ### 7.2 ローカライズ（D-15）
@@ -330,13 +333,24 @@ ClipboardInspector.App
 | API | AppKit `NSPasteboard`（Objective-C ランタイムを P/Invoke で呼ぶ：`objc_msgSend`） | X11：`CLIPBOARD` セレクションと `TARGETS`（Xlib を P/Invoke）。Wayland：`wl-paste --list-types` / `wl-paste --type` もしくは `wlr-data-control` プロトコル |
 | 形式の識別 | UTI（`public.utf8-plain-text`、`public.png` 等）。`pasteboardItems` 単位で複数アイテム | MIME 型（`text/plain;charset=utf-8`、`image/png` 等）と X11 アトム（`UTF8_STRING`、`TARGETS` 等） |
 | 変更検知 | `changeCount`（Windows のシーケンス番号に相当） | X11：XFixes `SelectionNotify`。Wayland：data-control の offer イベント。非対応環境ではポーリング＋内容ハッシュ |
-| 所有者 | 取得不可（`NSWorkspace.frontmostApplication` での推定のみ） | X11：`XGetSelectionOwner` → `_NET_WM_PID`。Wayland：取得不可 |
-| `Id` | null（`FormatKind.Other`） | X11 アトム番号を `Id` に入れることを検討 |
+| 所有者 | 取得不可（`NSWorkspace.frontmostApplication` での推定のみ）。`WindowClass` は常に null | X11：`XGetSelectionOwner` → `_NET_WM_PID`、`WindowClass` には `WM_CLASS` を入れる。Wayland：取得不可 |
+| `Win32FormatId` | null | null（X11 アトム番号も入れない。解析器が CF_* と比較するため） |
+| `FormatKind` / `StorageKind` | 分類できるなら `Standard`（`public.*` 等）/ `Registered`、できなければ `Unclassified`。格納は `Bytes` か `None` | 同左（`Gdi*`、`Win32Private`、`Other` は使わない） |
 
 ### 13.3 フェーズ 1 で用意済みの備え
 
-- モデル：`Id` は `uint?`、`Owner`・`SequenceNumber` は null 許容。UI とレポートは null を前提に表示する。
+- モデル：`Win32FormatId`・`Owner`・`SequenceNumber` は null 許容。UI とレポートは null を前提に表示する。Windows 固有の列挙値には `Win32`／`Gdi` を付けて区別している。
 - 解析器：MIME / UTI の形式名も判定対象にしている（`text/plain*`、`text/uri-list`、`text/x-moz-url`、`text/rtf`、`public.rtf`、`public.png`、`public.utf8-plain-text`、`image/*` 等）。macOS / Linux 固有の形式は解析器を追加するだけで対応できる。
-- 変更検知：`IClipboardReader.SupportsChangeDetection` / `GetChangeToken()` で抽象化済み。macOS の `changeCount` はそのまま当てはまる。
-- CLI：`ClipboardReaderFactory.CreateHeadless()` がネイティブ読み取りを返せば、そのまま CLI レポートが使える。
+- 変更検知：`IClipboardReader.SupportsChangeDetection` / `GetSequenceNumber()` で抽象化済み。macOS の `changeCount` はそのまま当てはまる。
+- CLI：`ClipboardReaderFactory.TryCreateNative()` がネイティブ読み取りを返せば、そのまま CLI レポートが使える。
 - 配布：`build.sh --publish osx-arm64` / `linux-x64` で自己完結版を作れる。macOS は `.app` 化と署名・公証、Linux は AppImage 等をフェーズ 2 で検討する。
+
+### 13.4 命名方針
+
+| 対象 | 方針 | 例 |
+| --- | --- | --- |
+| プロジェクト（アセンブリ） | OS 名で分ける | `Platform.Windows`、`Platform.MacOS`、`Platform.Linux` |
+| 読み取りクラス | 使う API の名前を付ける。1 つの OS に複数の方式があり得るため（Linux は X11 と Wayland） | `Win32ClipboardReader`、`AppKitClipboardReader`（NSPasteboard）、`X11ClipboardReader`、`WaylandClipboardReader` |
+| Core にある OS 固有の型・メンバー・列挙値 | 名前に OS / API を入れ、汎用名にしない | `Win32ClipboardFormats`、`Win32FormatId`、`FormatKind.Win32Private`、`StorageKind.GdiBitmap` |
+| OS 固有の形式だけを扱う解析器 | OS ごとの名前空間に置く | `Analysis.Analyzers.Windows`（将来 `Analysis.Analyzers.MacOS` 等） |
+| ネイティブ読み取りの生成 | `ClipboardReaderFactory.TryCreateNative()` に OS ごとの分岐を足す | |

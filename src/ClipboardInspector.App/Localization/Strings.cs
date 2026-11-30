@@ -54,7 +54,7 @@ public static class Strings
     public static string AnalyzedText => T("Text content", "テキスト内容");
 
     public static string LabelCaptured => T("Captured", "取得");
-    public static string LabelSequence => T("Seq", "Seq");
+    public static string LabelSequence => T("Sequence", "シーケンス番号");
     public static string LabelOwner => T("Owner", "所有者");
     public static string LabelFormats => T("Formats", "形式");
     public static string LabelTotal => T("Total", "合計");

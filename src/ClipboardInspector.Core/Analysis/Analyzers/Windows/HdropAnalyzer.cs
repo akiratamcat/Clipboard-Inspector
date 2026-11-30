@@ -3,7 +3,7 @@ using ClipboardInspector.Core.Formats;
 using ClipboardInspector.Core.Model;
 using ClipboardInspector.Core.Text;
 
-namespace ClipboardInspector.Core.Analysis.Analyzers;
+namespace ClipboardInspector.Core.Analysis.Analyzers.Windows;
 
 /// <summary>Analyzes CF_HDROP (DROPFILES structure followed by a double-NUL terminated file list).</summary>
 public sealed class HdropAnalyzer : IFormatAnalyzer

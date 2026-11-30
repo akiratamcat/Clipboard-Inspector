@@ -17,10 +17,10 @@ public enum TextEncodingKind
     /// <summary>UTF-16 big endian.</summary>
     Utf16BE,
 
-    /// <summary>The system ANSI code page.</summary>
+    /// <summary>The system ANSI code page (Windows only).</summary>
     Ansi,
 
-    /// <summary>The system OEM code page.</summary>
+    /// <summary>The system OEM code page (Windows only).</summary>
     Oem,
 
     /// <summary>ISO-8859-1.</summary>
@@ -56,6 +56,15 @@ public static class TextDecoder
         TextEncodingKind.Latin1 => Encoding.Latin1,
         _ => throw new ArgumentOutOfRangeException(nameof(kind)),
     };
+
+    /// <summary>
+    /// Returns the encodings the user can choose. <see cref="TextEncodingKind.Ansi"/> and <see cref="TextEncodingKind.Oem"/>
+    /// are Windows code page concepts and are offered only on Windows.
+    /// </summary>
+    public static IReadOnlyList<TextEncodingKind> GetSelectableEncodings(bool isWindows) =>
+        isWindows
+            ? Enum.GetValues<TextEncodingKind>()
+            : [.. Enum.GetValues<TextEncodingKind>().Where(k => k is not (TextEncodingKind.Ansi or TextEncodingKind.Oem))];
 
     /// <summary>Returns the size in bytes of one code unit for <paramref name="kind"/>.</summary>
     public static int GetUnitSize(TextEncodingKind kind) =>

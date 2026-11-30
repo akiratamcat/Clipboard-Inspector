@@ -2,7 +2,7 @@ using System.Text;
 using ClipboardInspector.Core.Formats;
 using ClipboardInspector.Core.Model;
 
-namespace ClipboardInspector.Core.Analysis.Analyzers;
+namespace ClipboardInspector.Core.Analysis.Analyzers.Windows;
 
 /// <summary>Analyzes CF_BITMAP data (the BITMAP structure obtained with GetObject).</summary>
 public sealed class BitmapHandleAnalyzer : IFormatAnalyzer

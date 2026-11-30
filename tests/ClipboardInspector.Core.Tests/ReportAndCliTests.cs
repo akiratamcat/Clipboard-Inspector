@@ -17,7 +17,7 @@ internal sealed class FakeReader : IClipboardReader
 
     public bool SupportsChangeDetection => true;
 
-    public long? GetChangeToken() => Snapshot?.SequenceNumber;
+    public long? GetSequenceNumber() => Snapshot?.SequenceNumber;
 
     public Task<ClipboardSnapshot> CaptureAsync(CaptureOptions options, CancellationToken cancellationToken = default) =>
         Error is not null ? Task.FromException<ClipboardSnapshot>(Error) : Task.FromResult(Snapshot!);

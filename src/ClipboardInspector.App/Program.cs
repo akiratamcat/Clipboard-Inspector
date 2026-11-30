@@ -41,7 +41,7 @@ public static class Program
 
         return CliRunner.RunAsync(
                 options,
-                ClipboardReaderFactory.CreateHeadless(),
+                ClipboardReaderFactory.TryCreateNative(),
                 AnalyzerRegistry.CreateDefault(),
                 Console.Out,
                 Console.Error)

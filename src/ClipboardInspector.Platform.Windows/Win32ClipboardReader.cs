@@ -17,7 +17,7 @@ public sealed class Win32ClipboardReader : IClipboardReader
     public bool SupportsChangeDetection => true;
 
     /// <inheritdoc/>
-    public long? GetChangeToken() => NativeMethods.GetClipboardSequenceNumber();
+    public long? GetSequenceNumber() => NativeMethods.GetClipboardSequenceNumber();
 
     /// <inheritdoc/>
     public Task<ClipboardSnapshot> CaptureAsync(CaptureOptions options, CancellationToken cancellationToken = default)
@@ -78,7 +78,7 @@ public sealed class Win32ClipboardReader : IClipboardReader
 
     private static void Open(CaptureOptions options, CancellationToken cancellationToken)
     {
-        var attempts = Math.Max(1, options.OpenRetryCount);
+        var attempts = Math.Max(1, options.AccessRetryCount);
         var lastError = 0;
         for (var i = 0; i < attempts; i++)
         {
@@ -91,7 +91,7 @@ public sealed class Win32ClipboardReader : IClipboardReader
             lastError = Marshal.GetLastPInvokeError();
             if (i + 1 < attempts)
             {
-                Thread.Sleep(options.OpenRetryInterval);
+                Thread.Sleep(options.AccessRetryInterval);
             }
         }
 

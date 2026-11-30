@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Text;
 using ClipboardInspector.Core.Analysis;
 using ClipboardInspector.Core.Analysis.Analyzers;
+using ClipboardInspector.Core.Analysis.Analyzers.Windows;
 using ClipboardInspector.Core.Formats;
 using ClipboardInspector.Core.Model;
 

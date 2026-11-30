@@ -135,6 +135,22 @@ public class TextDecoderTests
     public void Detect_uses_bom(byte[] data, TextEncodingKind expected) => Assert.Equal(expected, TextDecoder.Detect(data));
 }
 
+public class SelectableEncodingTests
+{
+    [Fact]
+    public void Ansi_and_Oem_are_offered_only_on_Windows()
+    {
+        Assert.Equal(Enum.GetValues<TextEncodingKind>(), TextDecoder.GetSelectableEncodings(isWindows: true));
+
+        var others = TextDecoder.GetSelectableEncodings(isWindows: false);
+        Assert.DoesNotContain(TextEncodingKind.Ansi, others);
+        Assert.DoesNotContain(TextEncodingKind.Oem, others);
+        Assert.Contains(TextEncodingKind.Utf8, others);
+        Assert.Contains(TextEncodingKind.Utf16LE, others);
+        Assert.Contains(TextEncodingKind.Latin1, others);
+    }
+}
+
 public class Win32ClipboardFormatsTests
 {
     [Theory]

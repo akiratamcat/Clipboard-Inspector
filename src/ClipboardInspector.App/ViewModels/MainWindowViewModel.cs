@@ -18,7 +18,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private readonly IUserInteraction _ui;
     private readonly AnalyzerRegistry _analyzers;
     private readonly CaptureOptions _options;
-    private long? _lastToken;
+    private long? _lastSequenceNumber;
     private bool _refreshing;
     private bool _pendingRefresh;
     private Task _refreshTask = Task.CompletedTask;
@@ -85,7 +85,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public ObservableCollection<FormatEntryViewModel> Formats { get; } = [];
 
     /// <summary>Gets the encodings the user can choose.</summary>
-    public IReadOnlyList<TextEncodingKind> Encodings { get; } = Enum.GetValues<TextEncodingKind>();
+    public IReadOnlyList<TextEncodingKind> Encodings { get; } = TextDecoder.GetSelectableEncodings(OperatingSystem.IsWindows());
 
     /// <summary>Gets a value indicating whether auto refresh can be used on this platform.</summary>
     public bool IsAutoRefreshAvailable => _reader.SupportsChangeDetection;
@@ -150,8 +150,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
             return;
         }
 
-        var token = _reader.GetChangeToken();
-        if (token != _lastToken)
+        var sequenceNumber = _reader.GetSequenceNumber();
+        if (sequenceNumber != _lastSequenceNumber)
         {
             await RefreshAsync();
         }
@@ -206,6 +206,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
         {
             // Setting the encoding updates the text; avoid decoding twice.
             var encoding = TextDecoder.DefaultFor(value.Entry);
+            if (!Encodings.Contains(encoding))
+            {
+                encoding = TextEncodingKind.Utf8;
+            }
+
             if (encoding != SelectedEncoding)
             {
                 SelectedEncoding = encoding;
@@ -239,7 +244,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         try
         {
             var snapshot = await _reader.CaptureAsync(_options);
-            _lastToken = _reader.SupportsChangeDetection ? snapshot.SequenceNumber ?? _reader.GetChangeToken() : null;
+            _lastSequenceNumber = _reader.SupportsChangeDetection ? snapshot.SequenceNumber ?? _reader.GetSequenceNumber() : null;
 
             // Analysis can be expensive for large data; run it off the UI thread.
             var rows = await Task.Run(() => snapshot.Formats.Select(f => new FormatEntryViewModel(f, _analyzers.Analyze(f))).ToList());

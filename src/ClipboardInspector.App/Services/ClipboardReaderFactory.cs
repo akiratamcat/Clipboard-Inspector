@@ -10,8 +10,11 @@ namespace ClipboardInspector.App.Services;
 /// </summary>
 public static class ClipboardReaderFactory
 {
-    /// <summary>Creates a reader usable without a window (command line mode), or <c>null</c> if unsupported.</summary>
-    public static IClipboardReader? CreateHeadless()
+    /// <summary>
+    /// Creates the native reader for the current operating system, or <c>null</c> when there is none yet.
+    /// Native readers work without a window, so this is also used by the command line mode.
+    /// </summary>
+    public static IClipboardReader? TryCreateNative()
     {
         if (OperatingSystem.IsWindows())
         {
@@ -25,6 +28,6 @@ public static class ClipboardReaderFactory
     public static IClipboardReader Create(TopLevel topLevel)
     {
         ArgumentNullException.ThrowIfNull(topLevel);
-        return CreateHeadless() ?? new AvaloniaClipboardReader(() => topLevel.Clipboard);
+        return TryCreateNative() ?? new AvaloniaClipboardReader(() => topLevel.Clipboard);
     }
 }

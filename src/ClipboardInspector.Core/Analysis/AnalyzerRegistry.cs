@@ -1,4 +1,5 @@
 using ClipboardInspector.Core.Analysis.Analyzers;
+using ClipboardInspector.Core.Analysis.Analyzers.Windows;
 using ClipboardInspector.Core.Model;
 
 namespace ClipboardInspector.Core.Analysis;
@@ -28,7 +29,7 @@ public sealed class AnalyzerRegistry
             new EnhMetaFileAnalyzer(),
             new PaletteAnalyzer(),
             new TextAnalyzer(),
-            new HtmlFormatAnalyzer(),
+            new CfHtmlAnalyzer(),
             new HdropAnalyzer(),
             new FileNameAnalyzer(),
             new DibAnalyzer(),

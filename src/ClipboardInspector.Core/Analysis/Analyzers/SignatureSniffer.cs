@@ -1,4 +1,5 @@
 using System.Text;
+using ClipboardInspector.Core.Analysis.Analyzers.Windows;
 using ClipboardInspector.Core.Model;
 using ClipboardInspector.Core.Text;
 

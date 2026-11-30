@@ -13,7 +13,7 @@ internal sealed class FakeReader : IClipboardReader
 
     public string PlatformName => "Fake";
 
-    public long Token { get; set; } = 1;
+    public long CurrentSequenceNumber { get; set; } = 1;
 
     public int CaptureCalls { get; private set; }
 
@@ -25,7 +25,7 @@ internal sealed class FakeReader : IClipboardReader
 
     public void Enqueue(Func<Task<ClipboardSnapshot>> pending) => _queue.Enqueue(pending);
 
-    public long? GetChangeToken() => SupportsChangeDetection ? Token : null;
+    public long? GetSequenceNumber() => SupportsChangeDetection ? CurrentSequenceNumber : null;
 
     public Task<ClipboardSnapshot> CaptureAsync(CaptureOptions options, CancellationToken cancellationToken = default)
     {

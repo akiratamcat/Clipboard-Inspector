@@ -26,7 +26,7 @@ public sealed class AvaloniaClipboardReader : IClipboardReader
     public bool SupportsChangeDetection => false;
 
     /// <inheritdoc/>
-    public long? GetChangeToken() => null;
+    public long? GetSequenceNumber() => null;
 
     /// <inheritdoc/>
     public Task<ClipboardSnapshot> CaptureAsync(CaptureOptions options, CancellationToken cancellationToken = default) =>

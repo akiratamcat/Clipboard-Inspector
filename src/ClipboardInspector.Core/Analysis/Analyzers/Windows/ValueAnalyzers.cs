@@ -2,7 +2,7 @@ using System.Globalization;
 using ClipboardInspector.Core.Formats;
 using ClipboardInspector.Core.Model;
 
-namespace ClipboardInspector.Core.Analysis.Analyzers;
+namespace ClipboardInspector.Core.Analysis.Analyzers.Windows;
 
 /// <summary>Analyzes CF_LOCALE (an LCID).</summary>
 public sealed class LocaleAnalyzer : IFormatAnalyzer
@@ -88,7 +88,7 @@ public sealed class DropEffectAnalyzer : IFormatAnalyzer
 
     /// <inheritdoc/>
     public bool CanAnalyze(ClipboardFormatEntry entry) =>
-        entry.Name.Contains("DropEffect", StringComparison.OrdinalIgnoreCase) || Names.Is(entry, "Paste Succeeded");
+        entry.Name.Contains("DropEffect", StringComparison.OrdinalIgnoreCase) || FormatNames.Is(entry, "Paste Succeeded");
 
     /// <inheritdoc/>
     public AnalysisResult Analyze(ClipboardFormatEntry entry)

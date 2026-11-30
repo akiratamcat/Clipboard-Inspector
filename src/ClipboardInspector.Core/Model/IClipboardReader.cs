@@ -6,11 +6,15 @@ public interface IClipboardReader
     /// <summary>Gets a human readable platform name, e.g. "Windows".</summary>
     string PlatformName { get; }
 
-    /// <summary>Gets a value indicating whether <see cref="GetChangeToken"/> can be used to detect changes.</summary>
+    /// <summary>Gets a value indicating whether <see cref="GetSequenceNumber"/> can be used to detect changes.</summary>
     bool SupportsChangeDetection { get; }
 
     /// <summary>Returns a cheap value that changes whenever the clipboard changes; <c>null</c> when unsupported.</summary>
-    long? GetChangeToken();
+    /// <remarks>
+    /// The same value as <see cref="ClipboardSnapshot.SequenceNumber"/> (Windows: GetClipboardSequenceNumber;
+    /// macOS: NSPasteboard.changeCount).
+    /// </remarks>
+    long? GetSequenceNumber();
 
     /// <summary>Reads all formats on the clipboard.</summary>
     /// <exception cref="ClipboardAccessException">The clipboard could not be opened.</exception>
@@ -29,11 +33,14 @@ public sealed record CaptureOptions
     /// <summary>Gets the maximum number of bytes read for a single format.</summary>
     public long MaxBytesPerFormat { get; init; } = DefaultMaxBytesPerFormat;
 
-    /// <summary>Gets the number of attempts to open the clipboard.</summary>
-    public int OpenRetryCount { get; init; } = 10;
+    /// <summary>
+    /// Gets the number of attempts to access the clipboard when it is temporarily unavailable
+    /// (Windows: opening it while another process holds it open).
+    /// </summary>
+    public int AccessRetryCount { get; init; } = 10;
 
-    /// <summary>Gets the delay between attempts to open the clipboard.</summary>
-    public TimeSpan OpenRetryInterval { get; init; } = TimeSpan.FromMilliseconds(30);
+    /// <summary>Gets the delay between attempts to access the clipboard.</summary>
+    public TimeSpan AccessRetryInterval { get; init; } = TimeSpan.FromMilliseconds(30);
 }
 
 /// <summary>Thrown when the clipboard cannot be accessed (for example, it is locked by another process).</summary>

@@ -120,14 +120,14 @@ public class Win32ClipboardReaderTests
     }
 
     [WindowsFact]
-    public void Sequence_number_changes_and_matches_change_token()
+    public void Sequence_number_changes_and_matches_current_value()
     {
         ClipboardWriter.Set((Win32ClipboardFormats.CF_UNICODETEXT, Utf16Z("one")));
         var first = _reader.Capture(CaptureOptions.Default);
-        Assert.Equal(first.SequenceNumber, _reader.GetChangeToken()); // design D-01: no self-induced change after capture
+        Assert.Equal(first.SequenceNumber, _reader.GetSequenceNumber()); // design D-01: no self-induced change after capture
 
         ClipboardWriter.Set((Win32ClipboardFormats.CF_UNICODETEXT, Utf16Z("two")));
-        Assert.NotEqual(first.SequenceNumber, _reader.GetChangeToken());
+        Assert.NotEqual(first.SequenceNumber, _reader.GetSequenceNumber());
         var second = _reader.Capture(CaptureOptions.Default);
         Assert.NotEqual(first.SequenceNumber, second.SequenceNumber);
     }
@@ -211,7 +211,7 @@ public class Win32ClipboardReaderTests
         try
         {
             Assert.True(opened.Wait(TimeSpan.FromSeconds(5)));
-            var options = CaptureOptions.Default with { OpenRetryCount = 3, OpenRetryInterval = TimeSpan.FromMilliseconds(10) };
+            var options = CaptureOptions.Default with { AccessRetryCount = 3, AccessRetryInterval = TimeSpan.FromMilliseconds(10) };
             var ex = await Assert.ThrowsAsync<ClipboardAccessException>(() => _reader.CaptureAsync(options));
             Assert.Contains("3 attempts", ex.Message, StringComparison.Ordinal);
         }

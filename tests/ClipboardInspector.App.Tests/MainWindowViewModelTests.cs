@@ -159,15 +159,15 @@ public class MainWindowViewModelTests
     }
 
     [Fact]
-    public async Task CheckForChanges_refreshes_only_when_token_changes()
+    public async Task CheckForChanges_refreshes_only_when_sequence_number_changes()
     {
         var vm = CreateVm();
-        _reader.Token = 1;
+        _reader.CurrentSequenceNumber = 1;
         await vm.RefreshAsync(); // snapshot sequence 1 becomes the baseline
         await vm.CheckForChangesAsync();
         Assert.Equal(1, _reader.CaptureCalls);
 
-        _reader.Token = 2;
+        _reader.CurrentSequenceNumber = 2;
         _reader.Default = Samples.Snapshot(2);
         await vm.CheckForChangesAsync();
         Assert.Equal(2, _reader.CaptureCalls);
@@ -182,7 +182,7 @@ public class MainWindowViewModelTests
         var vm = CreateVm();
         await vm.RefreshAsync();
         vm.IsAutoRefresh = false;
-        _reader.Token = 99;
+        _reader.CurrentSequenceNumber = 99;
         await vm.CheckForChangesAsync();
         Assert.Equal(1, _reader.CaptureCalls);
     }

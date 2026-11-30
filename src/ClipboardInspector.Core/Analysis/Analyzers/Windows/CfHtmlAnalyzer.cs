@@ -3,10 +3,13 @@ using System.Text;
 using ClipboardInspector.Core.Model;
 using ClipboardInspector.Core.Text;
 
-namespace ClipboardInspector.Core.Analysis.Analyzers;
+namespace ClipboardInspector.Core.Analysis.Analyzers.Windows;
 
-/// <summary>Analyzes the Windows "HTML Format" (CF_HTML) clipboard format.</summary>
-public sealed class HtmlFormatAnalyzer : IFormatAnalyzer
+/// <summary>
+/// Analyzes the Windows "HTML Format" (CF_HTML) clipboard format: a header with byte offsets followed by HTML.
+/// Plain HTML on other platforms (text/html, public.html) has no header and is not handled here.
+/// </summary>
+public sealed class CfHtmlAnalyzer : IFormatAnalyzer
 {
     private static readonly string[] OffsetKeys = ["StartHTML", "EndHTML", "StartFragment", "EndFragment", "StartSelection", "EndSelection"];
 
@@ -14,7 +17,7 @@ public sealed class HtmlFormatAnalyzer : IFormatAnalyzer
     public string Name => "HTML Format";
 
     /// <inheritdoc/>
-    public bool CanAnalyze(ClipboardFormatEntry entry) => Names.Is(entry, "HTML Format");
+    public bool CanAnalyze(ClipboardFormatEntry entry) => FormatNames.Is(entry, "HTML Format");
 
     /// <inheritdoc/>
     public AnalysisResult Analyze(ClipboardFormatEntry entry)

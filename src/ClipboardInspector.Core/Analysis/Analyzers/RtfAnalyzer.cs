@@ -25,7 +25,7 @@ public sealed class RtfAnalyzer : IFormatAnalyzer
     /// <inheritdoc/>
     public bool CanAnalyze(ClipboardFormatEntry entry) =>
         entry.Name.Contains("Rich Text Format", StringComparison.OrdinalIgnoreCase) ||
-        Names.Is(entry, "text/rtf", "text/richtext", "public.rtf", "application/rtf") ||
+        FormatNames.Is(entry, "text/rtf", "text/richtext", "public.rtf", "application/rtf") ||
         entry.Data.AsSpan().StartsWith(@"{\rtf"u8);
 
     /// <inheritdoc/>
