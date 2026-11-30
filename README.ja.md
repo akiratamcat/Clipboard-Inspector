@@ -43,6 +43,8 @@ ClipboardInspector --help
 
 必要なもの：[.NET SDK 10](https://dotnet.microsoft.com/download)
 
+ビルド・テストの詳しい手順（オプション、テストの絞り込み、出力先、CI、リリース手順）は [開発ガイド](docs/development.md) を参照してください。
+
 ```powershell
 ./scripts/build.ps1                                  # 復元・ビルド・テスト（Release）
 ./scripts/build.ps1 -Coverage                        # カバレッジ収集付き

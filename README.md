@@ -43,6 +43,8 @@ Exit codes: `0` success, `1` failure (e.g. clipboard locked), `2` invalid argume
 
 Requirements: [.NET SDK 10](https://dotnet.microsoft.com/download).
 
+See the [development guide](docs/development.md) (Japanese) for all build and test options, filtering tests, output locations, CI and the release procedure.
+
 ```powershell
 ./scripts/build.ps1                                  # restore, build, test (Release)
 ./scripts/build.ps1 -Coverage                        # with code coverage

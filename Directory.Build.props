@@ -6,9 +6,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <Version>0.1.0</Version>
-    <Authors>akira tamcat</Authors>
+    <Authors>akiratamcat</Authors>
     <Product>Clipboard Inspector</Product>
-    <Copyright>Copyright (c) 2026 akira tamcat</Copyright>
+    <Copyright>Copyright (c) 2026 akiratamcat</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>
