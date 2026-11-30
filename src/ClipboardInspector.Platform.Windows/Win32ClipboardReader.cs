@@ -55,17 +55,17 @@ public sealed class Win32ClipboardReader : IClipboardReader
     /// <summary>Returns the name of a Windows clipboard format.</summary>
     public static string GetFormatName(uint id)
     {
-        if (StandardFormats.GetStandardName(id) is { } standard)
+        if (Win32ClipboardFormats.GetStandardName(id) is { } standard)
         {
             return standard;
         }
 
-        if (id >= StandardFormats.RegisteredFirst && GetRegisteredName(id) is { } registered)
+        if (id >= Win32ClipboardFormats.RegisteredFirst && GetRegisteredName(id) is { } registered)
         {
             return registered;
         }
 
-        return StandardFormats.GetFallbackName(id);
+        return Win32ClipboardFormats.GetFallbackName(id);
     }
 
     private static unsafe string? GetRegisteredName(uint id)
@@ -123,12 +123,12 @@ public sealed class Win32ClipboardReader : IClipboardReader
     private static ClipboardFormatEntry ReadFormat(int index, uint id, CaptureOptions options)
     {
         var name = GetFormatName(id);
-        var kind = StandardFormats.Classify(id);
-        var storage = StandardFormats.GetStorage(id);
+        var kind = Win32ClipboardFormats.Classify(id);
+        var storage = Win32ClipboardFormats.GetStorage(id);
         ClipboardFormatEntry Make(long size, byte[] data, EntryStatus status, string? message = null) =>
             new(index, id, name, kind, storage, size, data, status, message);
 
-        if (StandardFormats.GetUnreadableReason(id) is { } reason)
+        if (Win32ClipboardFormats.GetUnreadableReason(id) is { } reason)
         {
             return Make(-1, [], EntryStatus.Unreadable, reason);
         }
@@ -145,9 +145,9 @@ public sealed class Win32ClipboardReader : IClipboardReader
         {
             return storage switch
             {
-                StorageKind.Bitmap => ReadBitmap(handle, Make),
-                StorageKind.EnhMetaFile => ReadEnhMetaFile(handle, options, Make),
-                StorageKind.Palette => ReadPalette(handle, Make),
+                StorageKind.GdiBitmap => ReadBitmap(handle, Make),
+                StorageKind.GdiEnhancedMetafile => ReadEnhMetaFile(handle, options, Make),
+                StorageKind.GdiPalette => ReadPalette(handle, Make),
                 _ => ReadGlobal(handle, options, Make),
             };
         }

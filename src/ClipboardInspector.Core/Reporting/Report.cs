@@ -25,7 +25,7 @@ public sealed record ReportOwner(int? ProcessId, string? ProcessName, string? Wi
 /// <summary>One format in the report.</summary>
 /// <remarks>
 /// <c>Id</c>/<c>IdHex</c> hold <see cref="ClipboardFormatEntry.Win32FormatId"/> (null on non-Windows platforms).
-/// The JSON names are kept as <c>id</c>/<c>idHex</c> for schema version 1.
+/// The JSON names are kept as <c>id</c>/<c>idHex</c> for compatibility with schema version 1.
 /// </remarks>
 public sealed record ReportFormat(
     int Index,
@@ -61,7 +61,12 @@ internal sealed partial class ReportJsonContext : JsonSerializerContext;
 public static class ReportBuilder
 {
     /// <summary>Current schema version.</summary>
-    public const int SchemaVersion = 1;
+    /// <remarks>
+    /// 2: renamed enum values in <c>storage</c> (Memory → Bytes, Bitmap → GdiBitmap, EnhMetaFile → GdiEnhancedMetafile,
+    /// Palette → GdiPalette) and <c>kind</c> (Private → Win32Private; new Unclassified for formats without a
+    /// classification, Other is now limited to Windows identifiers outside the known ranges).
+    /// </remarks>
+    public const int SchemaVersion = 2;
 
     /// <summary>Gets the tool version (informational version without build metadata).</summary>
     public static string ToolVersion { get; } =

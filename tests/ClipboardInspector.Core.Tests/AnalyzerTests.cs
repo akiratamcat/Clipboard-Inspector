@@ -17,7 +17,7 @@ public class AnalyzerTests
     [Fact]
     public void Text_unicode()
     {
-        var r = _registry.Analyze(TestData.Entry(StandardFormats.CF_UNICODETEXT, null, TestData.Utf16Z("こんにちは\r\nworld")));
+        var r = _registry.Analyze(TestData.Entry(Win32ClipboardFormats.CF_UNICODETEXT, null, TestData.Utf16Z("こんにちは\r\nworld")));
         Assert.Equal("Text", r.Analyzer);
         Assert.Equal("こんにちは\r\nworld", r.Text);
         Assert.Equal("12", Prop(r, "Characters"));
@@ -29,7 +29,7 @@ public class AnalyzerTests
     [Fact]
     public void Text_without_terminator_warns()
     {
-        var r = _registry.Analyze(TestData.Entry(StandardFormats.CF_TEXT, null, "abc"u8.ToArray()));
+        var r = _registry.Analyze(TestData.Entry(Win32ClipboardFormats.CF_TEXT, null, "abc"u8.ToArray()));
         Assert.Contains(r.Warnings, w => w.Contains("NUL", StringComparison.Ordinal));
     }
 
@@ -77,7 +77,7 @@ public class AnalyzerTests
     [InlineData(false)]
     public void Hdrop_lists_files(bool wide)
     {
-        var r = _registry.Analyze(TestData.Entry(StandardFormats.CF_HDROP, null, TestData.Hdrop(wide, @"C:\a.txt", @"C:\dir\b.png")));
+        var r = _registry.Analyze(TestData.Entry(Win32ClipboardFormats.CF_HDROP, null, TestData.Hdrop(wide, @"C:\a.txt", @"C:\dir\b.png")));
         Assert.Equal("CF_HDROP", r.Analyzer);
         Assert.Equal("2", Prop(r, "File count"));
         Assert.Equal(@"C:\a.txt", Prop(r, "File[0]"));
@@ -89,10 +89,10 @@ public class AnalyzerTests
     [Fact]
     public void Hdrop_invalid()
     {
-        Assert.NotEmpty(_registry.Analyze(TestData.Entry(StandardFormats.CF_HDROP, null, new byte[5])).Warnings);
+        Assert.NotEmpty(_registry.Analyze(TestData.Entry(Win32ClipboardFormats.CF_HDROP, null, new byte[5])).Warnings);
         var bad = TestData.Hdrop(true, "x");
         BinaryPrimitives.WriteUInt32LittleEndian(bad, 9999);
-        Assert.Contains(_registry.Analyze(TestData.Entry(StandardFormats.CF_HDROP, null, bad)).Warnings, w => w.Contains("pFiles", StringComparison.Ordinal));
+        Assert.Contains(_registry.Analyze(TestData.Entry(Win32ClipboardFormats.CF_HDROP, null, bad)).Warnings, w => w.Contains("pFiles", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -105,7 +105,7 @@ public class AnalyzerTests
     [Fact]
     public void Dib_32bpp_produces_bmp_preview()
     {
-        var r = _registry.Analyze(TestData.Entry(StandardFormats.CF_DIB, null, TestData.Dib32(3, 2)));
+        var r = _registry.Analyze(TestData.Entry(Win32ClipboardFormats.CF_DIB, null, TestData.Dib32(3, 2)));
         Assert.Equal("DIB", r.Analyzer);
         Assert.Equal("3", Prop(r, "biWidth"));
         Assert.Equal("BI_RGB", Prop(r, "biCompression"));
@@ -129,7 +129,7 @@ public class AnalyzerTests
     [Fact]
     public void Dib_v5_header()
     {
-        var r = _registry.Analyze(TestData.Entry(StandardFormats.CF_DIBV5, null, TestData.Dib32(2, -2, compression: 3, headerSize: 124)));
+        var r = _registry.Analyze(TestData.Entry(Win32ClipboardFormats.CF_DIBV5, null, TestData.Dib32(2, -2, compression: 3, headerSize: 124)));
         Assert.Contains("BITMAPV5HEADER", Prop(r, "Header"), StringComparison.Ordinal);
         Assert.Equal("0xFF000000", Prop(r, "AlphaMask"));
         Assert.Equal("LCS_sRGB", Prop(r, "CSType"));
@@ -151,7 +151,7 @@ public class AnalyzerTests
     [Fact]
     public void Dib_invalid_header()
     {
-        var r = _registry.Analyze(TestData.Entry(StandardFormats.CF_DIB, null, [1, 2, 3]));
+        var r = _registry.Analyze(TestData.Entry(Win32ClipboardFormats.CF_DIB, null, [1, 2, 3]));
         Assert.Equal("Invalid DIB", r.Summary);
         Assert.Null(r.Image);
     }
@@ -195,7 +195,7 @@ public class AnalyzerTests
     [Fact]
     public void Locale()
     {
-        var r = _registry.Analyze(TestData.Entry(StandardFormats.CF_LOCALE, null, TestData.UInt32(0x0411)));
+        var r = _registry.Analyze(TestData.Entry(Win32ClipboardFormats.CF_LOCALE, null, TestData.UInt32(0x0411)));
         Assert.Contains("ja-JP", Prop(r, "Culture"), StringComparison.Ordinal);
         Assert.Contains("0x0411", Prop(r, "LCID"), StringComparison.Ordinal);
     }
@@ -244,7 +244,7 @@ public class AnalyzerTests
         BinaryPrimitives.WriteInt32LittleEndian(d.AsSpan(4), 640);
         BinaryPrimitives.WriteInt32LittleEndian(d.AsSpan(8), 480);
         BinaryPrimitives.WriteUInt16LittleEndian(d.AsSpan(18), 32);
-        var r = _registry.Analyze(TestData.Entry(StandardFormats.CF_BITMAP, null, d));
+        var r = _registry.Analyze(TestData.Entry(Win32ClipboardFormats.CF_BITMAP, null, d));
         Assert.Equal("BITMAP", r.Analyzer);
         Assert.Equal("640", Prop(r, "bmWidth"));
         Assert.Equal("32", Prop(r, "bmBitsPixel"));
@@ -263,7 +263,7 @@ public class AnalyzerTests
         BinaryPrimitives.WriteUInt32LittleEndian(d.AsSpan(60), 4); // nDescription
         BinaryPrimitives.WriteUInt32LittleEndian(d.AsSpan(64), 88); // offDescription
         Encoding.Unicode.GetBytes("ab\0c").CopyTo(d, 88);
-        var r = _registry.Analyze(TestData.Entry(StandardFormats.CF_ENHMETAFILE, null, d));
+        var r = _registry.Analyze(TestData.Entry(Win32ClipboardFormats.CF_ENHMETAFILE, null, d));
         Assert.Equal("EMF", r.Analyzer);
         Assert.Equal("3", Prop(r, "nRecords"));
         Assert.Equal("ab/c", Prop(r, "Description"));
@@ -273,7 +273,7 @@ public class AnalyzerTests
     [Fact]
     public void Palette_entries()
     {
-        var r = _registry.Analyze(TestData.Entry(StandardFormats.CF_PALETTE, null, [0xFF, 0x00, 0x80, 0x00, 1, 2, 3, 4]));
+        var r = _registry.Analyze(TestData.Entry(Win32ClipboardFormats.CF_PALETTE, null, [0xFF, 0x00, 0x80, 0x00, 1, 2, 3, 4]));
         Assert.Equal("2", Prop(r, "Entry count"));
         Assert.Equal("#FF0080 flags=0x00", Prop(r, "Entry[0]"));
     }
@@ -284,7 +284,7 @@ public class AnalyzerTests
         var d = new byte[24];
         BinaryPrimitives.WriteInt32LittleEndian(d, 8);
         BinaryPrimitives.WriteInt32LittleEndian(d.AsSpan(4), 1000);
-        var r = _registry.Analyze(TestData.Entry(StandardFormats.CF_METAFILEPICT, null, d));
+        var r = _registry.Analyze(TestData.Entry(Win32ClipboardFormats.CF_METAFILEPICT, null, d));
         Assert.Equal("8 (MM_ANISOTROPIC)", Prop(r, "mm"));
     }
 
@@ -327,7 +327,7 @@ public class AnalyzerTests
     [Fact]
     public void Truncated_entries_get_a_warning()
     {
-        var entry = TestData.Entry(StandardFormats.CF_UNICODETEXT, null, TestData.Utf16Z("a"), status: EntryStatus.Truncated);
+        var entry = TestData.Entry(Win32ClipboardFormats.CF_UNICODETEXT, null, TestData.Utf16Z("a"), status: EntryStatus.Truncated);
         Assert.Contains(_registry.Analyze(entry).Warnings, w => w.Contains("truncated", StringComparison.Ordinal));
     }
 
@@ -348,20 +348,20 @@ public class AnalyzerTests
     }
 
     [Theory]
-    [InlineData(StandardFormats.CF_TEXT)]
-    [InlineData(StandardFormats.CF_UNICODETEXT)]
-    [InlineData(StandardFormats.CF_HDROP)]
-    [InlineData(StandardFormats.CF_DIB)]
-    [InlineData(StandardFormats.CF_DIBV5)]
-    [InlineData(StandardFormats.CF_LOCALE)]
-    [InlineData(StandardFormats.CF_METAFILEPICT)]
+    [InlineData(Win32ClipboardFormats.CF_TEXT)]
+    [InlineData(Win32ClipboardFormats.CF_UNICODETEXT)]
+    [InlineData(Win32ClipboardFormats.CF_HDROP)]
+    [InlineData(Win32ClipboardFormats.CF_DIB)]
+    [InlineData(Win32ClipboardFormats.CF_DIBV5)]
+    [InlineData(Win32ClipboardFormats.CF_LOCALE)]
+    [InlineData(Win32ClipboardFormats.CF_METAFILEPICT)]
     public void Entries_without_a_Win32_format_id_are_not_matched_by_Windows_ids(uint id)
     {
         // Readers for other platforms leave Win32FormatId null (even when they have numeric ids such as X11
         // atoms), so analyzers keyed on CF_* identifiers must not pick these entries up.
         var data = Enumerable.Repeat((byte)0x41, 64).ToArray();
         var windows = TestData.Entry(id, null, data);
-        var other = windows with { Win32FormatId = null, Name = "x-test/format", Kind = FormatKind.Other, Storage = StorageKind.Memory };
+        var other = windows with { Win32FormatId = null, Name = "x-test/format", Kind = FormatKind.Unclassified, Storage = StorageKind.Bytes };
 
         Assert.IsNotType<SignatureSniffer>(AnalyzerRegistry.CreateDefault().Select(windows));
         Assert.IsType<SignatureSniffer>(AnalyzerRegistry.CreateDefault().Select(other));
@@ -384,16 +384,16 @@ public class RobustnessTests
 {
     public static TheoryData<uint?, string> Formats() => new()
     {
-        { StandardFormats.CF_TEXT, "CF_TEXT" },
-        { StandardFormats.CF_UNICODETEXT, "CF_UNICODETEXT" },
-        { StandardFormats.CF_HDROP, "CF_HDROP" },
-        { StandardFormats.CF_DIB, "CF_DIB" },
-        { StandardFormats.CF_DIBV5, "CF_DIBV5" },
-        { StandardFormats.CF_LOCALE, "CF_LOCALE" },
-        { StandardFormats.CF_METAFILEPICT, "CF_METAFILEPICT" },
-        { StandardFormats.CF_BITMAP, "CF_BITMAP" },
-        { StandardFormats.CF_ENHMETAFILE, "CF_ENHMETAFILE" },
-        { StandardFormats.CF_PALETTE, "CF_PALETTE" },
+        { Win32ClipboardFormats.CF_TEXT, "CF_TEXT" },
+        { Win32ClipboardFormats.CF_UNICODETEXT, "CF_UNICODETEXT" },
+        { Win32ClipboardFormats.CF_HDROP, "CF_HDROP" },
+        { Win32ClipboardFormats.CF_DIB, "CF_DIB" },
+        { Win32ClipboardFormats.CF_DIBV5, "CF_DIBV5" },
+        { Win32ClipboardFormats.CF_LOCALE, "CF_LOCALE" },
+        { Win32ClipboardFormats.CF_METAFILEPICT, "CF_METAFILEPICT" },
+        { Win32ClipboardFormats.CF_BITMAP, "CF_BITMAP" },
+        { Win32ClipboardFormats.CF_ENHMETAFILE, "CF_ENHMETAFILE" },
+        { Win32ClipboardFormats.CF_PALETTE, "CF_PALETTE" },
         { 0xC001, "HTML Format" },
         { 0xC002, "Rich Text Format" },
         { 0xC003, "PNG" },

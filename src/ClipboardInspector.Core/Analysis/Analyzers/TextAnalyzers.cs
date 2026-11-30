@@ -38,7 +38,7 @@ public sealed class TextAnalyzer : IFormatAnalyzer
 
     /// <inheritdoc/>
     public bool CanAnalyze(ClipboardFormatEntry entry) =>
-        entry.Win32FormatId is StandardFormats.CF_TEXT or StandardFormats.CF_OEMTEXT or StandardFormats.CF_UNICODETEXT or StandardFormats.CF_DSPTEXT ||
+        entry.Win32FormatId is Win32ClipboardFormats.CF_TEXT or Win32ClipboardFormats.CF_OEMTEXT or Win32ClipboardFormats.CF_UNICODETEXT or Win32ClipboardFormats.CF_DSPTEXT ||
         entry.Name.StartsWith("text/plain", StringComparison.OrdinalIgnoreCase) ||
         Names.Is(entry, "UTF8_STRING", "STRING", "TEXT", "public.utf8-plain-text", "public.utf16-plain-text", "Text", "UnicodeText");
 
@@ -64,7 +64,7 @@ public sealed class TextAnalyzer : IFormatAnalyzer
             b.Warn($"Only the first {TextDecoder.DefaultMaxBytes:N0} bytes are shown.");
         }
 
-        if (!decoded.HasTerminator && entry.Win32FormatId is StandardFormats.CF_TEXT or StandardFormats.CF_OEMTEXT or StandardFormats.CF_UNICODETEXT)
+        if (!decoded.HasTerminator && entry.Win32FormatId is Win32ClipboardFormats.CF_TEXT or Win32ClipboardFormats.CF_OEMTEXT or Win32ClipboardFormats.CF_UNICODETEXT)
         {
             b.Warn("Text is not NUL terminated.");
         }

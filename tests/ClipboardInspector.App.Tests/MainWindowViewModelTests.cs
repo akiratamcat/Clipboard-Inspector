@@ -113,7 +113,7 @@ public class MainWindowViewModelTests
         _reader.Enqueue(single);
         await vm.RefreshAsync();
 
-        Assert.Equal(StandardFormats.CF_UNICODETEXT, vm.SelectedFormat!.Entry.Win32FormatId);
+        Assert.Equal(Win32ClipboardFormats.CF_UNICODETEXT, vm.SelectedFormat!.Entry.Win32FormatId);
     }
 
     [Fact]
@@ -277,7 +277,7 @@ public class AvaloniaClipboardReaderTests
         var bytes = AvaloniaClipboardReader.ToEntry(0, "image/png", new byte[] { 1, 2 }, options);
         Assert.Equal(EntryStatus.Ok, bytes.Status);
         Assert.Null(bytes.Win32FormatId);
-        Assert.Equal(FormatKind.Other, bytes.Kind);
+        Assert.Equal(FormatKind.Unclassified, bytes.Kind);
 
         var text = AvaloniaClipboardReader.ToEntry(1, "text/plain", "héllo", options);
         Assert.Equal("héllo"u8.ToArray(), text.Data);

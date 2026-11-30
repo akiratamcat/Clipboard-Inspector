@@ -15,7 +15,7 @@ public sealed class HdropAnalyzer : IFormatAnalyzer
     public string Name => "CF_HDROP";
 
     /// <inheritdoc/>
-    public bool CanAnalyze(ClipboardFormatEntry entry) => entry.Win32FormatId == StandardFormats.CF_HDROP;
+    public bool CanAnalyze(ClipboardFormatEntry entry) => entry.Win32FormatId == Win32ClipboardFormats.CF_HDROP;
 
     /// <inheritdoc/>
     public AnalysisResult Analyze(ClipboardFormatEntry entry)

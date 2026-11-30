@@ -11,7 +11,7 @@ Built with C# / .NET 10 and [Avalonia UI](https://avaloniaui.net/).
 ## Features
 
 - Lists all clipboard formats in enumeration order: ID (decimal/hex), name, kind (standard / registered / private /
-  GDI object), storage (memory / bitmap / enhanced metafile / palette), size and read status.
+  GDI object), storage (bytes / GDI bitmap / GDI enhanced metafile / GDI palette), size and read status.
 - Snapshot information: capture time, clipboard sequence number, owner process and window class.
 - Auto refresh when the clipboard changes (can be turned off), manual refresh with **F5**.
 - Views for the selected format:

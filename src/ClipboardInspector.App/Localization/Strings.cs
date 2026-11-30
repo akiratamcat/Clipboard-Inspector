@@ -95,18 +95,19 @@ public static class Strings
     {
         FormatKind.Standard => T("Standard", "標準"),
         FormatKind.Registered => T("Registered", "登録"),
-        FormatKind.Private => T("Private", "プライベート"),
+        FormatKind.Win32Private => T("Private", "プライベート"),
         FormatKind.GdiObject => T("GDI object", "GDI オブジェクト"),
-        _ => T("Other", "その他"),
+        FormatKind.Other => T("Other", "その他"),
+        _ => T("Unclassified", "未分類"),
     };
 
     /// <summary>Returns the display name of a storage kind.</summary>
     public static string StorageName(StorageKind storage) => storage switch
     {
-        StorageKind.Memory => T("Memory", "メモリ"),
-        StorageKind.Bitmap => T("Bitmap", "ビットマップ"),
-        StorageKind.EnhMetaFile => T("Enhanced metafile", "拡張メタファイル"),
-        StorageKind.Palette => T("Palette", "パレット"),
+        StorageKind.Bytes => T("Bytes", "バイト列"),
+        StorageKind.GdiBitmap => T("GDI bitmap", "GDI ビットマップ"),
+        StorageKind.GdiEnhancedMetafile => T("GDI EMF", "GDI EMF"),
+        StorageKind.GdiPalette => T("GDI palette", "GDI パレット"),
         _ => T("None", "なし"),
     };
 

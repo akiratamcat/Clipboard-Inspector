@@ -64,8 +64,8 @@ Platform.Windows は `net10.0`（`-windows` なし）で作り、`[SupportedOSPl
 ## 3. データモデル（Core/Model）
 
 ```csharp
-enum FormatKind { Standard, Registered, Private, GdiObject, Other }
-enum StorageKind { Memory, Bitmap, EnhMetaFile, Palette, None }
+enum FormatKind { Standard, Registered, Win32Private, GdiObject, Other, Unclassified }   // Win32Private・GdiObject・Other は Windows のみ。分類情報がない場合は Unclassified
+enum StorageKind { Bytes, GdiBitmap, GdiEnhancedMetafile, GdiPalette, None }   // Gdi* は Windows のみ
 enum EntryStatus { Ok, Truncated, Unreadable, Error }
 
 sealed record ClipboardFormatEntry(
@@ -124,17 +124,17 @@ class ClipboardAccessException : Exception  // クリップボードを開けな
 
 | 形式 | 格納方式 | 読み取り |
 | --- | --- | --- |
-| CF_BITMAP(2), CF_DSPBITMAP(0x82) | Bitmap | `GetObject` で BITMAP 構造体を取得。解析は先頭 20 バイト（ポインタ前まで）のみ（D-09） |
-| CF_ENHMETAFILE(14), CF_DSPENHMETAFILE(0x8E) | EnhMetaFile | `GetEnhMetaFileBits` |
-| CF_PALETTE(9) | Palette | `GetPaletteEntries`（PALETTEENTRY × 件数） |
+| CF_BITMAP(2), CF_DSPBITMAP(0x82) | GdiBitmap | `GetObject` で BITMAP 構造体を取得。解析は先頭 20 バイト（ポインタ前まで）のみ（D-09） |
+| CF_ENHMETAFILE(14), CF_DSPENHMETAFILE(0x8E) | GdiEnhancedMetafile | `GetEnhMetaFileBits` |
+| CF_PALETTE(9) | GdiPalette | `GetPaletteEntries`（PALETTEENTRY × 件数） |
 | CF_OWNERDISPLAY(0x80) | None | 読まない（Unreadable：所有者描画） |
 | 0x0200〜0x02FF | None | 読まない（Unreadable：プライベート形式）（FR-06） |
 | 0x0300〜0x03FF | None | 読まない（Unreadable：GDI オブジェクト形式）（FR-06） |
-| 上記以外 | Memory | `GlobalSize` / `GlobalLock` / 上限までコピー / `GlobalUnlock` |
+| 上記以外 | Bytes | `GlobalSize` / `GlobalLock` / 上限までコピー / `GlobalUnlock` |
 
 異常時（D-08）：`GetClipboardData` が 0 → `Error`「GetClipboardData failed (Win32 error N)」。`GlobalLock` が NULL → `Error`。`GlobalSize` が 0 → 空データの `Ok`。
 
-形式名：標準形式は内部表（`StandardFormats`）、0xC000 以上は `GetClipboardFormatName`、その他は `"Private 0x0200"`、`"GDI object 0x0300"`、`"Unknown 0x0042"` 等の生成名。
+形式名：標準形式は内部表（`Win32ClipboardFormats`）、0xC000 以上は `GetClipboardFormatName`、その他は `"Private 0x0200"`、`"GDI object 0x0300"`、`"Unknown 0x0042"` 等の生成名。
 
 `GetChangeToken()` は `GetClipboardSequenceNumber()` を返す。
 
@@ -169,9 +169,9 @@ sealed record ImagePreview(byte[] EncodedData, string Format, int? Width, int? H
 
 | 優先 | 解析器 | 対象 | 主な出力 |
 | --- | --- | --- | --- |
-| 1 | BitmapHandleAnalyzer | Storage = Bitmap | bmType, bmWidth, bmHeight, bmWidthBytes, bmPlanes, bmBitsPixel |
-| 2 | EnhMetaFileAnalyzer | Storage = EnhMetaFile | rclBounds, rclFrame, nVersion, nBytes, nRecords, nHandles, 説明文字列 |
-| 3 | PaletteAnalyzer | Storage = Palette | 件数、先頭 16 件の RGB |
+| 1 | BitmapHandleAnalyzer | Storage = GdiBitmap | bmType, bmWidth, bmHeight, bmWidthBytes, bmPlanes, bmBitsPixel |
+| 2 | EnhMetaFileAnalyzer | Storage = GdiEnhancedMetafile | rclBounds, rclFrame, nVersion, nBytes, nRecords, nHandles, 説明文字列 |
+| 3 | PaletteAnalyzer | Storage = GdiPalette | 件数、先頭 16 件の RGB |
 | 4 | TextAnalyzer | ID 1/7/13、名前 text/plain 系 | 文字コード、文字数、行数、終端 NUL |
 | 5 | HtmlFormatAnalyzer | 名前 "HTML Format" | ヘッダ各値、オフセット検査、フラグメント本文 |
 | 6 | HdropAnalyzer | ID 15 | pFiles, pt, fNC, fWide, ファイル一覧 |
@@ -244,7 +244,7 @@ DibAnalyzer の BMP 化：`bfOffBits = 14 + biSize + マスク（BI_BITFIELDS �
 
 ```json
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "tool": "Clipboard Inspector",
   "toolVersion": "0.1.0",
   "platform": "Windows",
@@ -256,7 +256,7 @@ DibAnalyzer の BMP 化：`bfOffBits = 14 + biSize + マスク（BI_BITFIELDS �
   "formats": [
     {
       "index": 0, "id": 13, "idHex": "0x000D", "name": "CF_UNICODETEXT",
-      "kind": "Standard", "storage": "Memory",
+      "kind": "Standard", "storage": "Bytes",
       "originalSize": 12, "readSize": 12, "status": "Ok", "message": null,
       "analysis": { "analyzer": "Text", "summary": "...", "properties": [ { "name": "...", "value": "..." } ],
                     "warnings": [], "error": null },
@@ -265,6 +265,13 @@ DibAnalyzer の BMP 化：`bfOffBits = 14 + biSize + マスク（BI_BITFIELDS �
   ]
 }
 ```
+
+スキーマの版：
+
+| 版 | ツール | 変更 |
+| --- | --- | --- |
+| 1 | 0.1.0 | 初版 |
+| 2 | 0.2.0 以降 | 他 OS 対応に向けた列挙値の改名。`storage`：Memory→Bytes、Bitmap→GdiBitmap、EnhMetaFile→GdiEnhancedMetafile、Palette→GdiPalette。`kind`：Private→Win32Private。Other は「Windows の既知範囲外の番号」に限定し、分類情報がない形式（macOS / Linux の基本読み取り）は新設の Unclassified。`id`／`idHex` は名前を変えず、Windows の形式番号（他 OS では null）を表す |
 
 `ReportBuilder.Build(snapshot, analyzers, includeData)` → `ReportDocument`、`ReportWriter.WriteAsync(stream, doc)`（インデント付き、`JsonSerializerContext` 使用）。
 
@@ -280,7 +287,7 @@ DibAnalyzer の BMP 化：`bfOffBits = 14 + biSize + マスク（BI_BITFIELDS �
 
 | プロジェクト | 種別 | 内容 |
 | --- | --- | --- |
-| Core.Tests | 単体 | HexDumpFormatter、TextDecoder、StandardFormats・分類、各解析器（正常・異常）、AnalyzerRegistry、ReportBuilder/Writer（JSON 往復）、CommandLineParser、CliRunner（偽の reader） |
+| Core.Tests | 単体 | HexDumpFormatter、TextDecoder、Win32ClipboardFormats・分類、各解析器（正常・異常）、AnalyzerRegistry、ReportBuilder/Writer（JSON 往復）、CommandLineParser、CliRunner（偽の reader） |
 | Core.Tests | 頑健性 | 固定シード乱数・切り詰めデータを全解析器に与え、例外が出ないこと（D-19） |
 | Platform.Windows.Tests | 結合 | 実クリップボードにテキスト・登録形式・HDROP・DIB・プライベート形式を置いて読み取り、シーケンス番号・所有者・ロック時の例外を確認。退避・復元フィクスチャ、`WindowsFact`、直列実行（D-18）。10 MiB の登録形式の取得が 1 秒以内であること（NFR-01） |
 | App.Tests | 単体・UI | ViewModel（偽 reader・偽 IUserInteraction：更新、選択維持、エラー保持、重複防止、保存）、ヘッドレスで MainWindow 表示・選択・タブ内容、Strings の英日切替 |

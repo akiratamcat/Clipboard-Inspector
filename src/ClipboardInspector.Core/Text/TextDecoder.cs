@@ -67,12 +67,12 @@ public static class TextDecoder
         ArgumentNullException.ThrowIfNull(entry);
         switch (entry.Win32FormatId)
         {
-            case StandardFormats.CF_UNICODETEXT:
+            case Win32ClipboardFormats.CF_UNICODETEXT:
                 return TextEncodingKind.Utf16LE;
-            case StandardFormats.CF_TEXT:
-            case StandardFormats.CF_DSPTEXT:
+            case Win32ClipboardFormats.CF_TEXT:
+            case Win32ClipboardFormats.CF_DSPTEXT:
                 return TextEncodingKind.Ansi;
-            case StandardFormats.CF_OEMTEXT:
+            case Win32ClipboardFormats.CF_OEMTEXT:
                 return TextEncodingKind.Oem;
         }
 

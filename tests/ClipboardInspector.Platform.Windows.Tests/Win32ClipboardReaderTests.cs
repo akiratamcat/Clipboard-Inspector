@@ -20,11 +20,11 @@ public class Win32ClipboardReaderTests
     [WindowsFact]
     public async Task Reads_unicode_text_and_synthesized_formats()
     {
-        ClipboardWriter.Set((StandardFormats.CF_UNICODETEXT, Utf16Z("テスト text")));
+        ClipboardWriter.Set((Win32ClipboardFormats.CF_UNICODETEXT, Utf16Z("テスト text")));
         var snapshot = await _reader.CaptureAsync(CaptureOptions.Default);
 
         Assert.Equal("Windows", snapshot.Platform);
-        var text = Find(snapshot, StandardFormats.CF_UNICODETEXT);
+        var text = Find(snapshot, Win32ClipboardFormats.CF_UNICODETEXT);
         Assert.Equal(EntryStatus.Ok, text.Status);
         Assert.Equal("CF_UNICODETEXT", text.Name);
         Assert.Equal(FormatKind.Standard, text.Kind);
@@ -32,8 +32,8 @@ public class Win32ClipboardReaderTests
         Assert.Equal(0, text.Index);
 
         // Windows synthesizes CF_TEXT / CF_OEMTEXT / CF_LOCALE from CF_UNICODETEXT.
-        Assert.Contains(snapshot.Formats, f => f.Win32FormatId == StandardFormats.CF_TEXT && f.Status == EntryStatus.Ok);
-        Assert.Contains(snapshot.Formats, f => f.Win32FormatId == StandardFormats.CF_LOCALE);
+        Assert.Contains(snapshot.Formats, f => f.Win32FormatId == Win32ClipboardFormats.CF_TEXT && f.Status == EntryStatus.Ok);
+        Assert.Contains(snapshot.Formats, f => f.Win32FormatId == Win32ClipboardFormats.CF_LOCALE);
 
         var analysis = AnalyzerRegistry.CreateDefault().Analyze(text);
         Assert.Equal("テスト text", analysis.Text);
@@ -49,7 +49,7 @@ public class Win32ClipboardReaderTests
         var entry = Find(_reader.Capture(CaptureOptions.Default), id);
         Assert.Equal("ClipboardInspector.Test.Custom", entry.Name);
         Assert.Equal(FormatKind.Registered, entry.Kind);
-        Assert.Equal(StorageKind.Memory, entry.Storage);
+        Assert.Equal(StorageKind.Bytes, entry.Storage);
         Assert.True(entry.OriginalSize >= 256);
         Assert.Equal(data, entry.Data.AsSpan(0, 256).ToArray());
         Assert.Equal("ClipboardInspector.Test.Custom", Win32ClipboardReader.GetFormatName(id));
@@ -58,10 +58,10 @@ public class Win32ClipboardReaderTests
     [WindowsFact]
     public void Private_format_is_not_read()
     {
-        ClipboardWriter.Set((StandardFormats.CF_UNICODETEXT, Utf16Z("x")), (0x0200u, new byte[] { 1, 2, 3 }));
+        ClipboardWriter.Set((Win32ClipboardFormats.CF_UNICODETEXT, Utf16Z("x")), (0x0200u, new byte[] { 1, 2, 3 }));
         var entry = Find(_reader.Capture(CaptureOptions.Default), 0x0200);
         Assert.Equal(EntryStatus.Unreadable, entry.Status);
-        Assert.Equal(FormatKind.Private, entry.Kind);
+        Assert.Equal(FormatKind.Win32Private, entry.Kind);
         Assert.Empty(entry.Data);
         Assert.Equal("Private 0x0200", entry.Name);
         Assert.NotNull(entry.Message);
@@ -82,9 +82,9 @@ public class Win32ClipboardReaderTests
         }
 
         ms.Write(new byte[2]);
-        ClipboardWriter.Set((StandardFormats.CF_HDROP, ms.ToArray()));
+        ClipboardWriter.Set((Win32ClipboardFormats.CF_HDROP, ms.ToArray()));
 
-        var entry = Find(_reader.Capture(CaptureOptions.Default), StandardFormats.CF_HDROP);
+        var entry = Find(_reader.Capture(CaptureOptions.Default), Win32ClipboardFormats.CF_HDROP);
         var analysis = AnalyzerRegistry.CreateDefault().Analyze(entry);
         Assert.Equal("2", analysis.Properties.Single(p => p.Name == "File count").Value);
         Assert.Equal(files[1], analysis.Properties.Single(p => p.Name == "File[1]").Value);
@@ -100,19 +100,19 @@ public class Win32ClipboardReaderTests
         BitConverter.GetBytes(h).CopyTo(dib, 8);
         BitConverter.GetBytes((ushort)1).CopyTo(dib, 12);
         BitConverter.GetBytes((ushort)32).CopyTo(dib, 14);
-        ClipboardWriter.Set((StandardFormats.CF_DIB, dib));
+        ClipboardWriter.Set((Win32ClipboardFormats.CF_DIB, dib));
 
         var snapshot = _reader.Capture(CaptureOptions.Default);
         var registry = AnalyzerRegistry.CreateDefault();
 
-        var dibEntry = Find(snapshot, StandardFormats.CF_DIB);
+        var dibEntry = Find(snapshot, Win32ClipboardFormats.CF_DIB);
         var dibAnalysis = registry.Analyze(dibEntry);
         Assert.NotNull(dibAnalysis.Image);
         Assert.Equal(w, dibAnalysis.Image!.Width);
 
         // CF_BITMAP is synthesized by Windows and read through GetObject.
-        var bitmap = Find(snapshot, StandardFormats.CF_BITMAP);
-        Assert.Equal(StorageKind.Bitmap, bitmap.Storage);
+        var bitmap = Find(snapshot, Win32ClipboardFormats.CF_BITMAP);
+        Assert.Equal(StorageKind.GdiBitmap, bitmap.Storage);
         Assert.Equal(EntryStatus.Ok, bitmap.Status);
         var bmAnalysis = registry.Analyze(bitmap);
         Assert.Equal(w.ToString(System.Globalization.CultureInfo.InvariantCulture), bmAnalysis.Properties.Single(p => p.Name == "bmWidth").Value);
@@ -122,11 +122,11 @@ public class Win32ClipboardReaderTests
     [WindowsFact]
     public void Sequence_number_changes_and_matches_change_token()
     {
-        ClipboardWriter.Set((StandardFormats.CF_UNICODETEXT, Utf16Z("one")));
+        ClipboardWriter.Set((Win32ClipboardFormats.CF_UNICODETEXT, Utf16Z("one")));
         var first = _reader.Capture(CaptureOptions.Default);
         Assert.Equal(first.SequenceNumber, _reader.GetChangeToken()); // design D-01: no self-induced change after capture
 
-        ClipboardWriter.Set((StandardFormats.CF_UNICODETEXT, Utf16Z("two")));
+        ClipboardWriter.Set((Win32ClipboardFormats.CF_UNICODETEXT, Utf16Z("two")));
         Assert.NotEqual(first.SequenceNumber, _reader.GetChangeToken());
         var second = _reader.Capture(CaptureOptions.Default);
         Assert.NotEqual(first.SequenceNumber, second.SequenceNumber);
@@ -139,7 +139,7 @@ public class Win32ClipboardReaderTests
         Assert.NotEqual(0, hwnd);
         try
         {
-            ClipboardWriter.Set(hwnd, (StandardFormats.CF_UNICODETEXT, Utf16Z("owned")));
+            ClipboardWriter.Set(hwnd, (Win32ClipboardFormats.CF_UNICODETEXT, Utf16Z("owned")));
             var snapshot = _reader.Capture(CaptureOptions.Default);
             Assert.NotNull(snapshot.Owner);
             Assert.Equal(Environment.ProcessId, snapshot.Owner!.ProcessId);
@@ -148,7 +148,7 @@ public class Win32ClipboardReaderTests
         }
         finally
         {
-            ClipboardWriter.Set((StandardFormats.CF_UNICODETEXT, Utf16Z("released")));
+            ClipboardWriter.Set((Win32ClipboardFormats.CF_UNICODETEXT, Utf16Z("released")));
             ClipboardWriter.DestroyWindow(hwnd);
         }
     }

@@ -28,7 +28,7 @@ internal sealed class FakeReader : IClipboardReader
         42,
         new ClipboardOwnerInfo(1234, "notepad", "Notepad"),
         [
-            TestData.Entry(StandardFormats.CF_UNICODETEXT, null, TestData.Utf16Z("hi")),
+            TestData.Entry(Win32ClipboardFormats.CF_UNICODETEXT, null, TestData.Utf16Z("hi")),
             TestData.Entry(0x0200, null, [], status: EntryStatus.Unreadable) with { Index = 1, Message = "Private", OriginalSize = -1 },
         ]);
 }
@@ -39,7 +39,7 @@ public class ReportTests
     public void Report_contains_snapshot_and_formats()
     {
         var doc = ReportBuilder.Build(FakeReader.SampleSnapshot(), AnalyzerRegistry.CreateDefault(), includeData: false);
-        Assert.Equal(1, doc.SchemaVersion);
+        Assert.Equal(2, doc.SchemaVersion);
         Assert.Equal(2, doc.FormatCount);
         Assert.Equal(6, doc.TotalSize);
         Assert.Equal("notepad", doc.Owner!.ProcessName);
@@ -47,6 +47,8 @@ public class ReportTests
         Assert.Equal("Text", doc.Formats[0].Analysis.Analyzer);
         Assert.Null(doc.Formats[0].DataBase64);
         Assert.Equal("Unreadable", doc.Formats[1].Status);
+        Assert.Equal("Bytes", doc.Formats[0].Storage);
+        Assert.Equal("Win32Private", doc.Formats[1].Kind);
     }
 
     [Fact]
@@ -56,7 +58,7 @@ public class ReportTests
         var json = ReportBuilder.ToJson(doc);
         using var parsed = JsonDocument.Parse(json);
         var root = parsed.RootElement;
-        Assert.Equal(1, root.GetProperty("schemaVersion").GetInt32());
+        Assert.Equal(2, root.GetProperty("schemaVersion").GetInt32());
         Assert.Equal(42, root.GetProperty("sequenceNumber").GetInt64());
         var first = root.GetProperty("formats")[0];
         Assert.Equal(Convert.ToBase64String(TestData.Utf16Z("hi")), first.GetProperty("dataBase64").GetString());

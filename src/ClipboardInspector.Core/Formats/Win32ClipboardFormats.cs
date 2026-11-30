@@ -2,8 +2,12 @@ using ClipboardInspector.Core.Model;
 
 namespace ClipboardInspector.Core.Formats;
 
-/// <summary>Windows standard clipboard format identifiers and helpers.</summary>
-public static class StandardFormats
+/// <summary>
+/// Windows (Win32) clipboard format identifiers (<c>CF_*</c>) and helpers to name and classify them.
+/// Used by the Windows reader and by analyzers that match <see cref="ClipboardFormatEntry.Win32FormatId"/>;
+/// formats of other platforms are identified by name instead.
+/// </summary>
+public static class Win32ClipboardFormats
 {
 #pragma warning disable SA1310, CS1591 // Win32 names are kept as-is.
     public const uint CF_TEXT = 1;
@@ -69,7 +73,7 @@ public static class StandardFormats
     public static FormatKind Classify(uint id) => id switch
     {
         _ when Names.ContainsKey(id) => FormatKind.Standard,
-        >= CF_PRIVATEFIRST and <= CF_PRIVATELAST => FormatKind.Private,
+        >= CF_PRIVATEFIRST and <= CF_PRIVATELAST => FormatKind.Win32Private,
         >= CF_GDIOBJFIRST and <= CF_GDIOBJLAST => FormatKind.GdiObject,
         >= RegisteredFirst and <= RegisteredLast => FormatKind.Registered,
         _ => FormatKind.Other,
@@ -78,12 +82,12 @@ public static class StandardFormats
     /// <summary>Determines how the data of a Windows format is stored.</summary>
     public static StorageKind GetStorage(uint id) => id switch
     {
-        CF_BITMAP or CF_DSPBITMAP => StorageKind.Bitmap,
-        CF_ENHMETAFILE or CF_DSPENHMETAFILE => StorageKind.EnhMetaFile,
-        CF_PALETTE => StorageKind.Palette,
+        CF_BITMAP or CF_DSPBITMAP => StorageKind.GdiBitmap,
+        CF_ENHMETAFILE or CF_DSPENHMETAFILE => StorageKind.GdiEnhancedMetafile,
+        CF_PALETTE => StorageKind.GdiPalette,
         CF_OWNERDISPLAY => StorageKind.None,
         >= CF_PRIVATEFIRST and <= CF_GDIOBJLAST => StorageKind.None,
-        _ => StorageKind.Memory,
+        _ => StorageKind.Bytes,
     };
 
     /// <summary>Returns the reason why a format is not read, or <c>null</c> if it is readable.</summary>
@@ -98,7 +102,7 @@ public static class StandardFormats
     /// <summary>Returns the name used for formats that have no standard or registered name.</summary>
     public static string GetFallbackName(uint id) => Classify(id) switch
     {
-        FormatKind.Private => $"Private 0x{id:X4}",
+        FormatKind.Win32Private => $"Private 0x{id:X4}",
         FormatKind.GdiObject => $"GDI object 0x{id:X4}",
         FormatKind.Registered => $"Registered 0x{id:X4}",
         _ => $"Unknown 0x{id:X4}",

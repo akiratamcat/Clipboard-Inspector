@@ -78,7 +78,7 @@ public sealed class ClipboardBackupFixture : IDisposable
             var snapshot = new Win32ClipboardReader().Capture(CaptureOptions.Default);
             foreach (var f in snapshot.Formats)
             {
-                if (f.Win32FormatId is { } id && f.Storage == StorageKind.Memory && f.Status == EntryStatus.Ok && f.Kind != FormatKind.Private)
+                if (f.Win32FormatId is { } id && f.Storage == StorageKind.Bytes && f.Status == EntryStatus.Ok && f.Kind != FormatKind.Win32Private)
                 {
                     _backup.Add((id, f.Data));
                 }

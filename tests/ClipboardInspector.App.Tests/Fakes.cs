@@ -69,7 +69,7 @@ internal static class Samples
         "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==");
 
     public static ClipboardFormatEntry Entry(int index, uint id, string name, byte[] data, EntryStatus status = EntryStatus.Ok) =>
-        new(index, id, name, StandardFormats.Classify(id), StandardFormats.GetStorage(id), data.Length, data, status,
+        new(index, id, name, Win32ClipboardFormats.Classify(id), Win32ClipboardFormats.GetStorage(id), data.Length, data, status,
             status == EntryStatus.Unreadable ? "Private format" : null);
 
     public static ClipboardSnapshot Snapshot(long sequence, string text = "Hello クリップボード") => new(
@@ -78,7 +78,7 @@ internal static class Samples
         sequence,
         new ClipboardOwnerInfo(4321, "notepad", "Notepad"),
         [
-            Entry(0, StandardFormats.CF_UNICODETEXT, "CF_UNICODETEXT", Encoding.Unicode.GetBytes(text + "\0")),
+            Entry(0, Win32ClipboardFormats.CF_UNICODETEXT, "CF_UNICODETEXT", Encoding.Unicode.GetBytes(text + "\0")),
             Entry(1, 0xC0A0, "PNG", Png1x1),
             Entry(2, 0xC0A1, "HTML Format", Encoding.UTF8.GetBytes("Version:0.9\r\nStartHTML:-1\r\nEndHTML:-1\r\nStartFragment:0000000089\r\nEndFragment:0000000100\r\n<b>bold</b>")),
             Entry(3, 0x0200, "Private 0x0200", [], EntryStatus.Unreadable),

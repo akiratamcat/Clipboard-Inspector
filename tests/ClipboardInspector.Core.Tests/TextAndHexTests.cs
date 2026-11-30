@@ -108,9 +108,9 @@ public class TextDecoderTests
     }
 
     [Theory]
-    [InlineData(StandardFormats.CF_UNICODETEXT, null, TextEncodingKind.Utf16LE)]
-    [InlineData(StandardFormats.CF_TEXT, null, TextEncodingKind.Ansi)]
-    [InlineData(StandardFormats.CF_OEMTEXT, null, TextEncodingKind.Oem)]
+    [InlineData(Win32ClipboardFormats.CF_UNICODETEXT, null, TextEncodingKind.Utf16LE)]
+    [InlineData(Win32ClipboardFormats.CF_TEXT, null, TextEncodingKind.Ansi)]
+    [InlineData(Win32ClipboardFormats.CF_OEMTEXT, null, TextEncodingKind.Oem)]
     [InlineData(0xC001u, "HTML Format", TextEncodingKind.Utf8)]
     [InlineData(0xC002u, "Rich Text Format", TextEncodingKind.Utf8)]
     [InlineData(0xC003u, "FileNameW", TextEncodingKind.Utf16LE)]
@@ -135,50 +135,50 @@ public class TextDecoderTests
     public void Detect_uses_bom(byte[] data, TextEncodingKind expected) => Assert.Equal(expected, TextDecoder.Detect(data));
 }
 
-public class StandardFormatsTests
+public class Win32ClipboardFormatsTests
 {
     [Theory]
     [InlineData(13u, FormatKind.Standard)]
     [InlineData(0x0081u, FormatKind.Standard)]
-    [InlineData(0x0200u, FormatKind.Private)]
-    [InlineData(0x02FFu, FormatKind.Private)]
+    [InlineData(0x0200u, FormatKind.Win32Private)]
+    [InlineData(0x02FFu, FormatKind.Win32Private)]
     [InlineData(0x0300u, FormatKind.GdiObject)]
     [InlineData(0x03FFu, FormatKind.GdiObject)]
     [InlineData(0xC000u, FormatKind.Registered)]
     [InlineData(0xFFFFu, FormatKind.Registered)]
     [InlineData(0x0042u, FormatKind.Other)]
-    public void Classify(uint id, FormatKind expected) => Assert.Equal(expected, StandardFormats.Classify(id));
+    public void Classify(uint id, FormatKind expected) => Assert.Equal(expected, Win32ClipboardFormats.Classify(id));
 
     [Theory]
-    [InlineData(2u, StorageKind.Bitmap)]
-    [InlineData(0x82u, StorageKind.Bitmap)]
-    [InlineData(14u, StorageKind.EnhMetaFile)]
-    [InlineData(0x8Eu, StorageKind.EnhMetaFile)]
-    [InlineData(9u, StorageKind.Palette)]
+    [InlineData(2u, StorageKind.GdiBitmap)]
+    [InlineData(0x82u, StorageKind.GdiBitmap)]
+    [InlineData(14u, StorageKind.GdiEnhancedMetafile)]
+    [InlineData(0x8Eu, StorageKind.GdiEnhancedMetafile)]
+    [InlineData(9u, StorageKind.GdiPalette)]
     [InlineData(0x80u, StorageKind.None)]
     [InlineData(0x250u, StorageKind.None)]
     [InlineData(0x350u, StorageKind.None)]
-    [InlineData(13u, StorageKind.Memory)]
-    [InlineData(0xC100u, StorageKind.Memory)]
-    public void Storage(uint id, StorageKind expected) => Assert.Equal(expected, StandardFormats.GetStorage(id));
+    [InlineData(13u, StorageKind.Bytes)]
+    [InlineData(0xC100u, StorageKind.Bytes)]
+    public void Storage(uint id, StorageKind expected) => Assert.Equal(expected, Win32ClipboardFormats.GetStorage(id));
 
     [Fact]
     public void Unreadable_reasons()
     {
-        Assert.NotNull(StandardFormats.GetUnreadableReason(0x0200));
-        Assert.NotNull(StandardFormats.GetUnreadableReason(0x0300));
-        Assert.NotNull(StandardFormats.GetUnreadableReason(0x0080));
-        Assert.Null(StandardFormats.GetUnreadableReason(13));
+        Assert.NotNull(Win32ClipboardFormats.GetUnreadableReason(0x0200));
+        Assert.NotNull(Win32ClipboardFormats.GetUnreadableReason(0x0300));
+        Assert.NotNull(Win32ClipboardFormats.GetUnreadableReason(0x0080));
+        Assert.Null(Win32ClipboardFormats.GetUnreadableReason(13));
     }
 
     [Fact]
     public void Names()
     {
-        Assert.Equal("CF_UNICODETEXT", StandardFormats.GetStandardName(13));
-        Assert.Null(StandardFormats.GetStandardName(0xC000));
-        Assert.Equal("Private 0x0201", StandardFormats.GetFallbackName(0x0201));
-        Assert.Equal("GDI object 0x0301", StandardFormats.GetFallbackName(0x0301));
-        Assert.Equal("Unknown 0x0042", StandardFormats.GetFallbackName(0x0042));
+        Assert.Equal("CF_UNICODETEXT", Win32ClipboardFormats.GetStandardName(13));
+        Assert.Null(Win32ClipboardFormats.GetStandardName(0xC000));
+        Assert.Equal("Private 0x0201", Win32ClipboardFormats.GetFallbackName(0x0201));
+        Assert.Equal("GDI object 0x0301", Win32ClipboardFormats.GetFallbackName(0x0301));
+        Assert.Equal("Unknown 0x0042", Win32ClipboardFormats.GetFallbackName(0x0042));
     }
 
     [Fact]

@@ -51,7 +51,7 @@ public sealed class AvaloniaClipboardReader : IClipboardReader
             catch (Exception ex)
 #pragma warning restore CA1031
             {
-                entries.Add(new ClipboardFormatEntry(entries.Count, null, name, FormatKind.Other, StorageKind.None, -1, [], EntryStatus.Error, ex.Message));
+                entries.Add(new ClipboardFormatEntry(entries.Count, null, name, FormatKind.Unclassified, StorageKind.None, -1, [], EntryStatus.Error, ex.Message));
                 continue;
             }
 
@@ -77,18 +77,18 @@ public sealed class AvaloniaClipboardReader : IClipboardReader
                 message = "Returned as a string; shown as UTF-8.";
                 break;
             case null:
-                return new ClipboardFormatEntry(index, null, name, FormatKind.Other, StorageKind.Memory, 0, [], EntryStatus.Ok, "No data.");
+                return new ClipboardFormatEntry(index, null, name, FormatKind.Unclassified, StorageKind.Bytes, 0, [], EntryStatus.Ok, "No data.");
             default:
-                return new ClipboardFormatEntry(index, null, name, FormatKind.Other, StorageKind.None, -1, [], EntryStatus.Unreadable, $"Unsupported data type: {value.GetType().Name}");
+                return new ClipboardFormatEntry(index, null, name, FormatKind.Unclassified, StorageKind.None, -1, [], EntryStatus.Unreadable, $"Unsupported data type: {value.GetType().Name}");
         }
 
         var size = data.LongLength;
         if (size > options.MaxBytesPerFormat)
         {
             data = data.AsSpan(0, (int)options.MaxBytesPerFormat).ToArray();
-            return new ClipboardFormatEntry(index, null, name, FormatKind.Other, StorageKind.Memory, size, data, EntryStatus.Truncated, message);
+            return new ClipboardFormatEntry(index, null, name, FormatKind.Unclassified, StorageKind.Bytes, size, data, EntryStatus.Truncated, message);
         }
 
-        return new ClipboardFormatEntry(index, null, name, FormatKind.Other, StorageKind.Memory, size, data, EntryStatus.Ok, message);
+        return new ClipboardFormatEntry(index, null, name, FormatKind.Unclassified, StorageKind.Bytes, size, data, EntryStatus.Ok, message);
     }
 }

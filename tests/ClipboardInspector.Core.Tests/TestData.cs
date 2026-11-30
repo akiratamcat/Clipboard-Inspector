@@ -13,9 +13,9 @@ internal static class TestData
         new(
             0,
             id,
-            name ?? (id is { } i ? StandardFormats.GetStandardName(i) ?? StandardFormats.GetFallbackName(i) : "test"),
-            id is { } k ? StandardFormats.Classify(k) : FormatKind.Other,
-            storage ?? (id is { } s ? StandardFormats.GetStorage(s) : StorageKind.Memory),
+            name ?? (id is { } i ? Win32ClipboardFormats.GetStandardName(i) ?? Win32ClipboardFormats.GetFallbackName(i) : "test"),
+            id is { } k ? Win32ClipboardFormats.Classify(k) : FormatKind.Unclassified,
+            storage ?? (id is { } s ? Win32ClipboardFormats.GetStorage(s) : StorageKind.Bytes),
             data.Length,
             data,
             status);

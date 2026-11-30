@@ -11,7 +11,7 @@ public sealed class BitmapHandleAnalyzer : IFormatAnalyzer
     public string Name => "BITMAP";
 
     /// <inheritdoc/>
-    public bool CanAnalyze(ClipboardFormatEntry entry) => entry.Storage == StorageKind.Bitmap;
+    public bool CanAnalyze(ClipboardFormatEntry entry) => entry.Storage == StorageKind.GdiBitmap;
 
     /// <inheritdoc/>
     public AnalysisResult Analyze(ClipboardFormatEntry entry)
@@ -48,7 +48,7 @@ public sealed class EnhMetaFileAnalyzer : IFormatAnalyzer
 
     /// <inheritdoc/>
     public bool CanAnalyze(ClipboardFormatEntry entry) =>
-        entry.Storage == StorageKind.EnhMetaFile ||
+        entry.Storage == StorageKind.GdiEnhancedMetafile ||
         (Bin.U32(entry.Data, 0) == 1 && Bin.U32(entry.Data, 40) == EmfSignature);
 
     /// <inheritdoc/>
@@ -118,7 +118,7 @@ public sealed class PaletteAnalyzer : IFormatAnalyzer
     public string Name => "Palette";
 
     /// <inheritdoc/>
-    public bool CanAnalyze(ClipboardFormatEntry entry) => entry.Storage == StorageKind.Palette;
+    public bool CanAnalyze(ClipboardFormatEntry entry) => entry.Storage == StorageKind.GdiPalette;
 
     /// <inheritdoc/>
     public AnalysisResult Analyze(ClipboardFormatEntry entry)
@@ -149,7 +149,7 @@ public sealed class MetafilePictAnalyzer : IFormatAnalyzer
 
     /// <inheritdoc/>
     public bool CanAnalyze(ClipboardFormatEntry entry) =>
-        entry.Win32FormatId is StandardFormats.CF_METAFILEPICT or StandardFormats.CF_DSPMETAFILEPICT;
+        entry.Win32FormatId is Win32ClipboardFormats.CF_METAFILEPICT or Win32ClipboardFormats.CF_DSPMETAFILEPICT;
 
     /// <inheritdoc/>
     public AnalysisResult Analyze(ClipboardFormatEntry entry)
