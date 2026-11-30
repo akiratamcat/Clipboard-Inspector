@@ -227,7 +227,7 @@ DibAnalyzer の BMP 化：`bfOffBits = 14 + biSize + マスク（BI_BITFIELDS �
   - 選択形式の表示：`HexText`、`SelectedEncoding`、`TextContent`、`AnalysisResult`、`PreviewImageData`（`byte[]?`、D-12）。
   - コマンド：`RefreshCommand`、`SaveFormatDataCommand`、`SaveReportCommand`（データ同梱はツールバーのチェックボックス `IncludeDataInReport` で指定。確認ダイアログは使わない）、`CopyHexCommand`、`CopyTextCommand`。
   - `CheckForChangesAsync()`：`GetChangeToken()` が前回値と異なれば `RefreshAsync()`。
-  - 重複防止（D-02）：取得中に要求が来たら `_pendingRefresh = true` とし、完了後に 1 回だけ再実行。
+  - 重複防止（D-02）：取得中に要求が来たら `_pendingRefresh = true` とし、完了後に 1 回だけ再実行。後から来た要求の呼び出し元にも実行中のタスクを返し、それを含む更新の完了まで待てるようにする（B-06）。
   - 選択維持（D-13）：再取得前の選択の `Id`（なければ `Name`）で新しい一覧から探す。なければ先頭。
   - 失敗時（FR-05）：前回の一覧を残し、`StatusMessage` にエラー、`HasError = true`。
 - `FormatEntryViewModel`：表示用文字列と、解析結果・16 進・テキストの遅延計算（キャッシュ）。

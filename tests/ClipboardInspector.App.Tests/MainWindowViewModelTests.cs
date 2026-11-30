@@ -142,14 +142,19 @@ public class MainWindowViewModelTests
 
         var first = vm.RefreshAsync();
         Assert.True(vm.IsBusy);
-        await vm.RefreshAsync(); // returns immediately and schedules one follow-up
-        await vm.RefreshAsync();
+        var second = vm.RefreshAsync(); // schedules one follow-up
+        var third = vm.RefreshAsync();
         Assert.Equal(1, _reader.CaptureCalls);
 
+        // Awaiting a coalesced request must wait for the refresh that covers it (not return early).
+        Assert.False(second.IsCompleted);
+        Assert.False(third.IsCompleted);
+
         gate.SetResult(Samples.Snapshot(5));
-        await first;
+        await Task.WhenAll(first, second, third);
 
         Assert.Equal(2, _reader.CaptureCalls);
+        Assert.NotEmpty(vm.Formats);
         Assert.False(vm.IsBusy);
     }
 

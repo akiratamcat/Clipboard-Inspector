@@ -21,6 +21,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private long? _lastToken;
     private bool _refreshing;
     private bool _pendingRefresh;
+    private Task _refreshTask = Task.CompletedTask;
 
     [ObservableProperty]
     private FormatEntryViewModel? _selectedFormat;
@@ -104,16 +105,25 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <summary>Gets the number of completed captures (for diagnostics and tests).</summary>
     public int CaptureCount { get; private set; }
 
-    /// <summary>Reads the clipboard. Concurrent requests are coalesced into one follow-up refresh.</summary>
+    /// <summary>
+    /// Reads the clipboard. Concurrent requests are coalesced into one follow-up refresh; the returned task
+    /// completes only after the refresh that covers this request has finished.
+    /// </summary>
     [RelayCommand]
-    public async Task RefreshAsync()
+    public Task RefreshAsync()
     {
         if (_refreshing)
         {
             _pendingRefresh = true;
-            return;
+            return _refreshTask;
         }
 
+        _refreshTask = RunRefreshLoopAsync();
+        return _refreshTask;
+    }
+
+    private async Task RunRefreshLoopAsync()
+    {
         _refreshing = true;
         IsBusy = true;
         try
