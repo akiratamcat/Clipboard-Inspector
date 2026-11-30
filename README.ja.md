@@ -1,5 +1,7 @@
 # Clipboard Inspector
 
+<img src="src/ClipboardInspector.App/Assets/app-512.png" alt="" width="96" height="96">
+
 クリップボードの中身を、形式（フォーマット）ごとに生データから解析結果まで詳しく調べる GUI ツールです。
 C# / .NET 10 と [Avalonia UI](https://avaloniaui.net/) で作っています。
 

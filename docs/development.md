@@ -101,6 +101,22 @@ dotnet run --project src/ClipboardInspector.App -- --report -    # CLI モード
 
 `--` より後ろはアプリへの引数です。CLI の使い方は README の「コマンドライン」を参照してください。
 
+### 3.5 アプリのアイコン
+
+アイコンはスクリプト `scripts/icon/generate-icon.cs` で描いて生成しています（描画には SkiaSharp を使用）。
+デザインを変えるときはスクリプトを編集し、次を実行してから生成されたファイルをコミットしてください。
+
+```bash
+dotnet run scripts/icon/generate-icon.cs
+```
+
+| 生成されるファイル | 用途 |
+| --- | --- |
+| `src/ClipboardInspector.App/Assets/app.ico` | Windows の実行ファイルに埋め込むアイコン（`ApplicationIcon`）と、ウィンドウのアイコン（全 OS）。16〜256 ピクセルの 10 サイズ |
+| `src/ClipboardInspector.App/Assets/app-512.png` | README 用。将来の macOS（.icns）・Linux（.desktop）のパッケージ作成にも使う |
+
+24 ピクセル以下では、細部を省いた簡略版を描きます。
+
 ## 4. 自動テスト
 
 ### 4.1 テストプロジェクト

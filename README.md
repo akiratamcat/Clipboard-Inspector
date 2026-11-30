@@ -1,5 +1,7 @@
 # Clipboard Inspector
 
+<img src="src/ClipboardInspector.App/Assets/app-512.png" alt="" width="96" height="96">
+
 A GUI tool to inspect everything on the clipboard: every format, its raw bytes, and decoded details.
 Built with C# / .NET 10 and [Avalonia UI](https://avaloniaui.net/).
 

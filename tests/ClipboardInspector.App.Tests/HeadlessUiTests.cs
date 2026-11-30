@@ -53,6 +53,7 @@ public class HeadlessUiTests
     public async Task Main_window_shows_formats_and_details()
     {
         var (window, vm) = await ShowAsync();
+        Assert.NotNull(window.Icon); // Assets/app.ico is embedded as an Avalonia resource
 
         var grid = window.FindControl<DataGrid>("FormatGrid")!;
         Assert.Equal(4, grid.ItemsSource!.Cast<object>().Count());
