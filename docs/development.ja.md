@@ -121,6 +121,67 @@ dotnet run scripts/icon/generate-icon.cs
 
 24 ピクセル以下では、細部を省いた簡略版を描きます。
 
+### 3.6 macOS / Linux 向けのビルド
+
+macOS 版・Linux 版は、いまはフェーズ 1 の**基本版**です（設計書 13 章）。GUI で形式名の一覧、テキスト・バイト列の表示、解析、レポート保存ができます。所有者やシーケンス番号の表示、自動更新、コマンドラインでのレポート出力（`--report`）はまだできません。macOS / Linux 版の配布ファイルは用意していないので、次の手順で自分でビルドしてください。
+
+#### 必要なもの
+
+| 項目 | Linux | macOS |
+| --- | --- | --- |
+| ビルドに必要 | .NET SDK 10、bash | .NET SDK 10、bash（zsh でも可） |
+| 実行に必要 | X11 のデスクトップ環境。Avalonia 11 は X11 を使うため、Wayland のセッションでは XWayland が必要（多くのデスクトップでは既定で有効） | .NET 10 が対応する macOS（[対応 OS の一覧](https://github.com/dotnet/core/blob/main/release-notes/10.0/supported-os.md)） |
+| 実行に必要なライブラリ | ICU（`libicu`）、`libX11`、`libICE`、`libSM`、`fontconfig`（下記） | なし |
+
+Linux のライブラリは、パッケージマネージャーで入れます。例：
+
+```bash
+# Debian / Ubuntu（libicu のパッケージ名にはバージョンが付く。例：libicu74）
+sudo apt install libicu-dev libx11-6 libice6 libsm6 libfontconfig1
+
+# Fedora
+sudo dnf install libicu libX11 libICE libSM fontconfig
+```
+
+デスクトップ向けのディストリビューションには普通は入っています。コンテナや WSL などの最小構成の環境では ICU がないことがあり、その場合は起動直後に「Couldn't find a valid ICU package」と表示して止まります。.NET ランタイムが必要とするその他のライブラリは、[Linux での .NET の依存関係](https://learn.microsoft.com/dotnet/core/install/linux)を参照してください。
+
+#### ソースからビルドして実行する
+
+```bash
+./scripts/build.sh                                  # 復元・ビルド・テスト
+dotnet run --project src/ClipboardInspector.App     # GUI を起動
+```
+
+macOS / Linux では Windows 結合テストはスキップされます。それ以外のテストはすべて実行されます。
+
+#### 実行ファイルを作る
+
+対象の OS 上でビルドしてください（macOS では必須。下記）。
+
+```bash
+./scripts/build.sh --skip-tests --publish linux-x64     # Linux x64
+./scripts/build.sh --skip-tests --publish linux-arm64   # Linux Arm64
+./scripts/build.sh --skip-tests --publish osx-arm64     # macOS（Apple シリコン）
+./scripts/build.sh --skip-tests --publish osx-x64       # macOS（Intel）
+```
+
+出力は自己完結型の単一ファイル `artifacts/publish/<RID>/ClipboardInspector`（約 90〜110 MB）です。ターミナルから起動します。
+
+```bash
+chmod +x artifacts/publish/linux-x64/ClipboardInspector   # 実行権限がない場合
+./artifacts/publish/linux-x64/ClipboardInspector
+```
+
+#### macOS での注意点
+
+- **Mac 上でビルドしてください。** Apple シリコンの Mac では、署名のない実行ファイルは起動できません。.NET SDK が簡易署名（ad-hoc 署名）を付けるのは macOS 上で発行したときだけなので、Windows や Linux で作ったものはそのままでは起動できません。そうしたファイルは、Mac 上で `codesign --force --sign - ClipboardInspector` と簡易署名すれば起動できます。
+- インターネットからダウンロードしたファイルは、Gatekeeper に止められることがあります。その場合は `xattr -d com.apple.quarantine ClipboardInspector` で隔離属性を外してください。
+- 出力は `.app` 形式ではない単体の実行ファイルで、Dock にアイコンは出ません。`.app` 化、Developer ID での署名、公証はフェーズ 2 で検討します。
+
+#### Windows でビルドする場合（参考）
+
+Windows でも `./scripts/build.ps1 -SkipTests -Publish -Runtime linux-x64,osx-arm64` で Linux 版・macOS 版の実行ファイルを作れます。Linux 版は動作します（WSL で確認）が、macOS 版は上記のとおり署名しないと起動できません。
+
 ## 4. 自動テスト
 
 ### 4.1 テストプロジェクト

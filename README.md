@@ -7,7 +7,7 @@ Built with C# / .NET 10 and [Avalonia UI](https://avaloniaui.net/).
 
 [日本語 README](README.ja.md)
 
-> Status: early development (v0.1). Windows is fully supported. macOS and Linux currently have a basic viewer
+> Status: early development (v0.2). Windows is fully supported. macOS and Linux currently have a basic viewer
 > (format names and data via the Avalonia API); native detailed readers are planned.
 
 ## Features
@@ -53,7 +53,7 @@ See the [development guide](docs/development.md) for all build and test options,
 ./scripts/build.ps1 -Publish -Runtime win-x64        # self-contained single-file exe in artifacts/publish
 ```
 
-On Linux/macOS: `./scripts/build.sh` (`--publish linux-x64`).
+On Linux/macOS: `./scripts/build.sh` (`--publish linux-x64`). Requirements and notes for macOS / Linux are in the [development guide](docs/development.md#36-building-for-macos--linux).
 
 Run from source: `dotnet run --project src/ClipboardInspector.App`.
 

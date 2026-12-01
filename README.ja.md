@@ -7,7 +7,7 @@ C# / .NET 10 と [Avalonia UI](https://avaloniaui.net/) で作っています。
 
 [English README](README.md)
 
-> 状況：開発初期（v0.1）。Windows は全機能に対応しています。macOS / Linux は現在、Avalonia API による
+> 状況：開発初期（v0.2）。Windows は全機能に対応しています。macOS / Linux は現在、Avalonia API による
 > 基本表示（形式名とデータ）のみで、OS ネイティブの詳細読み取りは今後対応予定です。
 
 ## 機能
@@ -53,7 +53,7 @@ ClipboardInspector --help
 ./scripts/build.ps1 -Publish -Runtime win-x64        # 自己完結・単一 exe を artifacts/publish に出力
 ```
 
-Linux / macOS では `./scripts/build.sh`（`--publish linux-x64`）。
+Linux / macOS では `./scripts/build.sh`（`--publish linux-x64`）。macOS / Linux で必要なものと注意点は [開発ガイド](docs/development.ja.md#36-macos--linux-向けのビルド) を参照してください。
 
 ソースから実行：`dotnet run --project src/ClipboardInspector.App`
 

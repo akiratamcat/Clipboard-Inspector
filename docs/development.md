@@ -121,6 +121,67 @@ dotnet run scripts/icon/generate-icon.cs
 
 Sizes of 24 px and below use a simplified drawing.
 
+### 3.6 Building for macOS / Linux
+
+The macOS and Linux versions are currently the phase 1 **basic version** (design chapter 13): you can list format names, view text and bytes, analyze data and save reports in the GUI. The owner and sequence number, auto refresh and the command line report (`--report`) are not available yet. Release builds for macOS / Linux are not distributed; build them yourself with the steps below.
+
+#### Requirements
+
+| Item | Linux | macOS |
+| --- | --- | --- |
+| To build | .NET SDK 10, bash | .NET SDK 10, bash (zsh works too) |
+| To run | An X11 desktop session. Avalonia 11 uses X11, so a Wayland session needs XWayland (enabled by default on most desktops) | A macOS version supported by .NET 10 ([supported OS list](https://github.com/dotnet/core/blob/main/release-notes/10.0/supported-os.md)) |
+| Libraries needed to run | ICU (`libicu`), `libX11`, `libICE`, `libSM`, `fontconfig` (see below) | None |
+
+Install the Linux libraries with your package manager, for example:
+
+```bash
+# Debian / Ubuntu (the libicu package name includes the version, e.g. libicu74)
+sudo apt install libicu-dev libx11-6 libice6 libsm6 libfontconfig1
+
+# Fedora
+sudo dnf install libicu libX11 libICE libSM fontconfig
+```
+
+Desktop distributions usually include them already. Minimal environments such as containers or WSL may lack ICU; the application then stops at startup with "Couldn't find a valid ICU package". For other .NET runtime dependencies, see [.NET dependencies on Linux](https://learn.microsoft.com/dotnet/core/install/linux).
+
+#### Building and running from source
+
+```bash
+./scripts/build.sh                                  # restore, build, test
+dotnet run --project src/ClipboardInspector.App     # start the GUI
+```
+
+The Windows integration tests are skipped on macOS / Linux. All other tests run.
+
+#### Creating an executable
+
+Build on the target OS (required for macOS, see below).
+
+```bash
+./scripts/build.sh --skip-tests --publish linux-x64     # Linux x64
+./scripts/build.sh --skip-tests --publish linux-arm64   # Linux Arm64
+./scripts/build.sh --skip-tests --publish osx-arm64     # macOS Apple silicon
+./scripts/build.sh --skip-tests --publish osx-x64       # macOS Intel
+```
+
+The output is a self-contained single file `artifacts/publish/<RID>/ClipboardInspector` (about 90-110 MB). Start it from a terminal:
+
+```bash
+chmod +x artifacts/publish/linux-x64/ClipboardInspector   # when the executable bit is missing
+./artifacts/publish/linux-x64/ClipboardInspector
+```
+
+#### Notes for macOS
+
+- **Build on a Mac.** On Apple silicon, an executable without a code signature is not allowed to run. The .NET SDK adds an ad-hoc signature only when publishing on macOS, so a build made on Windows or Linux cannot be started as is. If you have such a file, sign it ad hoc on the Mac: `codesign --force --sign - ClipboardInspector`.
+- When a file was downloaded from the internet, Gatekeeper may block it. Remove the quarantine attribute: `xattr -d com.apple.quarantine ClipboardInspector`.
+- The output is a plain executable, not a `.app` bundle, and it has no Dock icon. Packaging as a `.app`, signing with a Developer ID and notarization are planned for phase 2.
+
+#### Building from Windows (for reference)
+
+`./scripts/build.ps1 -SkipTests -Publish -Runtime linux-x64,osx-arm64` also creates Linux and macOS executables on Windows. The Linux build works (confirmed under WSL), but the macOS build cannot be started without signing as described above.
+
 ## 4. Automated tests
 
 ### 4.1 Test projects
