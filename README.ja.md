@@ -7,7 +7,7 @@ C# / .NET 10 と [Avalonia UI](https://avaloniaui.net/) で作っています。
 
 [English README](README.md)
 
-> 状況：開発初期（v0.2）。Windows は全機能に対応しています。macOS / Linux は現在、Avalonia API による
+> 状況：開発初期（v0.3）。Windows は全機能に対応しています。macOS / Linux は現在、Avalonia API による
 > 基本表示（形式名とデータ）のみで、OS ネイティブの詳細読み取りは今後対応予定です。
 
 ## 機能

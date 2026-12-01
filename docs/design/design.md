@@ -325,7 +325,7 @@ Schema versions:
 
 ## 11. Build and CI (D-20)
 
-- `Directory.Build.props`: `Nullable=enable`, `ImplicitUsings=enable`, `TreatWarningsAsErrors=true`, `Version=0.2.0`, copyright.
+- `Directory.Build.props`: `Nullable=enable`, `ImplicitUsings=enable`, `TreatWarningsAsErrors=true`, `Version=0.3.0`, copyright.
 - `Directory.Packages.props`: central package management.
 - `scripts/build.ps1` (Windows) / `scripts/build.sh` (Linux/macOS): restore → build → test (optionally with coverage) → optionally publish (`win-x64`/`win-arm64`, self-contained single file).
 - GitHub Actions `ci.yml`: on push / pull request, build and test on windows-latest, ubuntu-latest and macos-latest; then publish the Windows executables. Documentation-only changes (`*.md`, `docs/**`, `LICENSE`) do not run CI (`paths-ignore`).

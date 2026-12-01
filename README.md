@@ -7,7 +7,7 @@ Built with C# / .NET 10 and [Avalonia UI](https://avaloniaui.net/).
 
 [日本語 README](README.ja.md)
 
-> Status: early development (v0.2). Windows is fully supported. macOS and Linux currently have a basic viewer
+> Status: early development (v0.3). Windows is fully supported. macOS and Linux currently have a basic viewer
 > (format names and data via the Avalonia API); native detailed readers are planned.
 
 ## Features
