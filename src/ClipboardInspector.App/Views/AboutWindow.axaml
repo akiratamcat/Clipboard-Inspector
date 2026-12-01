@@ -1,0 +1,37 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="using:ClipboardInspector.App.Localization"
+        xmlns:services="using:ClipboardInspector.App.Services"
+        x:Class="ClipboardInspector.App.Views.AboutWindow"
+        x:DataType="services:AboutInfo"
+        Title="{x:Static loc:Strings.AboutTitle}"
+        Icon="/Assets/app.ico"
+        SizeToContent="WidthAndHeight" CanResize="False" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner">
+  <!-- About dialog (FR-18, design 7.3). -->
+  <StackPanel Margin="24,20" Spacing="16" MinWidth="380">
+    <StackPanel Orientation="Horizontal" Spacing="16">
+      <Image Source="/Assets/app-512.png" Width="64" Height="64" />
+      <StackPanel VerticalAlignment="Center" Spacing="2">
+        <TextBlock Name="ProductNameText" Text="{Binding ProductName}" FontSize="20" FontWeight="SemiBold" />
+        <TextBlock Name="CopyrightText" Text="{Binding Copyright}" Opacity="0.8" />
+      </StackPanel>
+    </StackPanel>
+
+    <Grid ColumnDefinitions="Auto,16,*" RowDefinitions="Auto,6,Auto,6,Auto,6,Auto">
+      <TextBlock Grid.Row="0" Grid.Column="0" Text="{x:Static loc:Strings.LabelVersion}" Opacity="0.8" />
+      <SelectableTextBlock Name="VersionText" Grid.Row="0" Grid.Column="2" Text="{Binding Version}" />
+      <TextBlock Grid.Row="2" Grid.Column="0" Text="{x:Static loc:Strings.LabelPlatformName}" Opacity="0.8" />
+      <SelectableTextBlock Name="PlatformText" Grid.Row="2" Grid.Column="2" Text="{Binding Platform}" TextWrapping="Wrap" MaxWidth="420" />
+      <TextBlock Grid.Row="4" Grid.Column="0" Text="{x:Static loc:Strings.LabelLicense}" Opacity="0.8" />
+      <SelectableTextBlock Name="LicenseText" Grid.Row="4" Grid.Column="2" Text="{Binding License}" />
+      <TextBlock Grid.Row="6" Grid.Column="0" Text="{x:Static loc:Strings.LabelWebsite}" Opacity="0.8" VerticalAlignment="Center" />
+      <!-- Hands the URL to the default browser only when clicked (NFR-06). -->
+      <HyperlinkButton Name="RepositoryLink" Grid.Row="6" Grid.Column="2" Padding="0"
+                       Content="{Binding RepositoryUrl}" NavigateUri="{Binding RepositoryUrl}" />
+    </Grid>
+
+    <Button Name="CloseButton" Content="{x:Static loc:Strings.Close}" HorizontalAlignment="Right" MinWidth="88"
+            HorizontalContentAlignment="Center" IsDefault="True" IsCancel="True" Click="OnCloseClick" />
+  </StackPanel>
+</Window>

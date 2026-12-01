@@ -61,6 +61,14 @@ internal sealed class FakeUi : IUserInteraction
         ClipboardTexts.Add(text);
         return Task.CompletedTask;
     }
+
+    public List<AboutInfo> AboutShown { get; } = [];
+
+    public Task ShowAboutAsync(AboutInfo info)
+    {
+        AboutShown.Add(info);
+        return Task.CompletedTask;
+    }
 }
 
 internal static class Samples

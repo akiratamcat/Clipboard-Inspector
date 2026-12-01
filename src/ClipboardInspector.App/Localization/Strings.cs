@@ -30,6 +30,18 @@ public static class Strings
     public static string IncludeData => T("Include data", "データを含める");
     public static string IncludeDataTip => T("Embed the data of each format in the report (Base64)", "各形式のデータを Base64 でレポートに含める");
     public static string Copy => T("Copy", "コピー");
+    public static string Wrap => T("Wrap", "折り返す");
+    public static string WrapTip => T("Wrap long lines at the right edge", "長い行を右端で折り返す");
+    public static string FontSize => T("Font size:", "文字サイズ:");
+    public static string Zoom => T("Zoom:", "表示倍率:");
+    public static string About => T("About", "バージョン情報");
+    public static string AboutTip => T("Show version and license information (F1)", "バージョンとライセンスの情報を表示（F1）");
+    public static string AboutTitle => T("About Clipboard Inspector", "Clipboard Inspector のバージョン情報");
+    public static string Close => T("Close", "閉じる");
+    public static string LabelVersion => T("Version", "バージョン");
+    public static string LabelPlatformName => T("Platform", "プラットフォーム");
+    public static string LabelLicense => T("License", "ライセンス");
+    public static string LabelWebsite => T("Website", "Web サイト");
 
     public static string ColumnIndex => "#";
     public static string ColumnId => "ID";

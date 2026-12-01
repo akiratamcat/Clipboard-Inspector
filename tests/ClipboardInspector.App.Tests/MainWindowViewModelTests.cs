@@ -266,6 +266,90 @@ public class MainWindowViewModelTests
             AnalyzerRegistry.CreateDefault().Analyze(Samples.Entry(4, 0xC100, "x", [1])));
         Assert.Equal("clipboard-05-a_b_c______.bin", row.SuggestFileName("bin"));
     }
+
+    [Fact]
+    public async Task Wrapping_is_off_by_default_and_independent_per_area()
+    {
+        // FR-16: default off, Text tab and Analysis tab are switched independently, refresh does not reset them.
+        var vm = CreateVm();
+        Assert.False(vm.IsTextWrapped);
+        Assert.False(vm.IsAnalysisTextWrapped);
+
+        vm.IsTextWrapped = true;
+        Assert.False(vm.IsAnalysisTextWrapped);
+
+        vm.IsAnalysisTextWrapped = true;
+        vm.IsTextWrapped = false;
+        Assert.True(vm.IsAnalysisTextWrapped);
+
+        await vm.RefreshAsync();
+        Assert.False(vm.IsTextWrapped);
+        Assert.True(vm.IsAnalysisTextWrapped);
+    }
+
+    [Fact]
+    public async Task Font_sizes_and_zoom_have_defaults_and_are_independent()
+    {
+        // FR-17: Text 14, Hex 16, Analysis 14, Preview 100 %; independent per tab; refresh does not reset them.
+        var vm = CreateVm();
+        Assert.Equal(14, vm.TextFontSize);
+        Assert.Equal(16, vm.HexFontSize);
+        Assert.Equal(14, vm.AnalysisFontSize);
+        Assert.Equal(1, vm.PreviewZoom);
+        Assert.Equal(8, vm.FontSizes[0]);
+        Assert.Equal(32, vm.FontSizes[^1]);
+        Assert.Equal(0.25, vm.PreviewZooms[0]);
+        Assert.Equal(8, vm.PreviewZooms[^1]);
+        Assert.All(new[] { vm.TextFontSize, vm.HexFontSize, vm.AnalysisFontSize }, size => Assert.Contains(size, vm.FontSizes));
+
+        vm.HexFontSize = 24;
+        Assert.Equal(14, vm.TextFontSize);
+        Assert.Equal(14, vm.AnalysisFontSize);
+
+        await vm.RefreshAsync();
+        Assert.Equal(24, vm.HexFontSize);
+    }
+
+    [Fact]
+    public async Task Preview_size_follows_zoom()
+    {
+        var vm = CreateVm();
+        await vm.RefreshAsync();
+        Assert.True(double.IsNaN(vm.PreviewWidth)); // text: no image
+
+        vm.SelectedFormat = vm.Formats[1]; // 1x1 PNG
+        var changed = new List<string?>();
+        vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        vm.PreviewZoom = 4;
+
+        Assert.Equal(4, vm.PreviewWidth);
+        Assert.Equal(4, vm.PreviewHeight);
+        Assert.True(vm.IsPreviewEnlarged);
+        Assert.Contains(nameof(vm.PreviewWidth), changed);
+        Assert.Contains(nameof(vm.IsPreviewEnlarged), changed);
+
+        vm.PreviewZoom = 0.5;
+        Assert.Equal(0.5, vm.PreviewWidth);
+        Assert.False(vm.IsPreviewEnlarged);
+    }
+
+    [Fact]
+    public async Task ShowAbout_shows_application_information()
+    {
+        // FR-18: name, version (same as --version), platform, license with copyright, GitHub URL.
+        var vm = CreateVm();
+        await vm.ShowAboutCommand.ExecuteAsync(null);
+
+        var info = Assert.Single(_ui.AboutShown);
+        Assert.Equal("Clipboard Inspector", info.ProductName);
+        Assert.Equal(ReportBuilder.ToolVersion, info.Version);
+        Assert.Matches(@"^\d+\.\d+\.\d+", info.Version);
+        Assert.Contains(System.Runtime.InteropServices.RuntimeInformation.OSDescription, info.Platform, StringComparison.Ordinal);
+        Assert.EndsWith($"({System.Runtime.InteropServices.RuntimeInformation.OSArchitecture})", info.Platform, StringComparison.Ordinal);
+        Assert.Equal("MIT License", info.License);
+        Assert.Contains("akiratamcat", info.Copyright, StringComparison.Ordinal);
+        Assert.Equal(new Uri("https://github.com/akiratamcat/Clipboard-Inspector"), info.RepositoryUrl);
+    }
 }
 
 public class AvaloniaClipboardReaderTests
@@ -306,10 +390,16 @@ public class StringsTests
             Assert.True(Strings.IsJapanese);
             Assert.Equal("更新", Strings.Refresh);
             Assert.Equal("読み取り不可", Strings.StatusName(EntryStatus.Unreadable));
+            Assert.Equal("バージョン情報", Strings.About);
+            Assert.Equal("折り返す", Strings.Wrap);
+            Assert.Equal("閉じる", Strings.Close);
 
             Strings.Initialize(CultureInfo.GetCultureInfo("en-US"));
             Assert.Equal("Refresh", Strings.Refresh);
             Assert.Equal("Registered", Strings.KindName(FormatKind.Registered));
+            Assert.Equal("About", Strings.About);
+            Assert.Equal("Wrap", Strings.Wrap);
+            Assert.Equal("Close", Strings.Close);
 
             Strings.Initialize(CultureInfo.GetCultureInfo("fr-FR"));
             Assert.Equal("Refresh", Strings.Refresh);

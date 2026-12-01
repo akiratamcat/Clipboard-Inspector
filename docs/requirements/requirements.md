@@ -3,18 +3,19 @@
 | Item        | Value      |
 | ----------- | ---------- |
 | Document ID | REQ-001    |
-| Version     | 1.1        |
+| Version     | 1.2        |
 | Created     | 2026-11-30 |
 
 [日本語版](requirements.ja.md)
 
 ## Revision history
 
-| Version | Date       | Changes                                                                                                                                            |
-| ------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0.1     | 2026-11-30 | First draft                                                                                                                                        |
-| 1.0     | 2026-11-30 | Applied the review (docs/reviews/requirements-review.md, findings R-01 to R-18)                                                                    |
-| 1.1     | 2026-11-30 | Applied the consistency check (docs/reviews/consistency-check.md, I-01/I-02). Stated in 3.1 which requirements are out of scope on other platforms |
+| Version | Date       | Changes                                                                                                                                                                                                                  |
+| ------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 0.1     | 2026-11-30 | First draft                                                                                                                                                                                                              |
+| 1.0     | 2026-11-30 | Applied the review (docs/reviews/requirements-review.md, findings R-01 to R-18)                                                                                                                                          |
+| 1.1     | 2026-11-30 | Applied the consistency check (docs/reviews/consistency-check.md, I-01/I-02). Stated in 3.1 which requirements are out of scope on other platforms                                                                       |
+| 1.2     | 2026-12-01 | Change request: always-wide scroll bars (FR-15), text wrapping toggle (FR-16), font size and zoom per tab (FR-17), About dialog (FR-18). Clarified NFR-06 for opening the URL. Review: docs/reviews/change-review-001.md |
 
 ## 1. Purpose
 
@@ -76,6 +77,10 @@ In phase 1, the following requirements are out of scope for the macOS / Linux ve
 | FR-12 | Show a preview of image data. Targets: CF_DIB, CF_DIBV5, PNG (format name "PNG" / "image/png" or a matching signature), JPEG, GIF, BMP. Also show the image width, height and bit depth.                                                                                                                                                                                                                                                       | Mandatory   |
 | FR-13 | Analyze the following formats and show the results as a table of items and values (section 5.3).                                                                                                                                                                                                                                                                                                                                               | Mandatory   |
 | FR-14 | For formats without an analyzer, guess the kind of content from the leading byte signature (PNG, JPEG, GIF, ZIP, PDF, RTF, UTF-8/16 BOM, etc.) and show it.                                                                                                                                                                                                                                                                                    | Recommended |
+| FR-15 | Scroll bars are always shown at their full (wide) width, instead of becoming wide only while the mouse pointer is over them.                                                                                                                                                                                                                                                                                                                   | Recommended |
+| FR-16 | Wrapping at the right edge can be turned on and off from the window, independently for the text area of the "Text" tab and for the "Text content" area at the bottom of the "Analysis" tab. The default is off. The setting is not saved and is reset when the application exits.                                                                                                                                                              | Mandatory   |
+| FR-17 | The font size can be chosen from the window for each of the "Text", "Hex" and "Analysis" tabs (8 to 32 px). For the "Preview" tab, which shows an image and has no text, the zoom level can be chosen instead (25 % to 800 %). Each tab is set independently. The setting is not saved and is reset when the application exits. The hex dump is not wrapped; long lines are scrolled horizontally.                                             | Mandatory   |
+| FR-18 | The window has a UI to open an About dialog (a toolbar button and the F1 key). The dialog shows the software name, version number (the same as `--version`), platform name (name and version of the running OS and CPU architecture), license (MIT License) with the copyright notice, and the GitHub URL.                                                                                                                                     | Mandatory   |
 
 ### 5.3 Formats to analyze
 
@@ -104,20 +109,20 @@ In phase 1, the following requirements are out of scope for the macOS / Linux ve
 
 ## 6. Non-functional requirements
 
-| ID     | Category             | Requirement                                                                                                                                                                     |
-| ------ | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| NFR-01 | Performance          | For typical contents (10 MiB or less in total), reading and displaying completes within 1 second.                                                                               |
-| NFR-02 | Performance          | Reading the clipboard does not block the UI thread for long (on Windows it runs in the background).                                                                             |
-| NFR-03 | Performance          | Changes are detected within 1 second. The CPU load of monitoring is negligible.                                                                                                 |
-| NFR-04 | Reliability          | The application does not crash on invalid or corrupted data (inconsistent headers, out-of-range offsets, etc.). An analysis failure is shown as an error of that format.        |
-| NFR-05 | Safety               | The application does not write to the clipboard except by explicit user action (FR-22).                                                                                         |
-| NFR-06 | Safety               | The application never uses the network, and never saves clipboard contents to a file except by explicit user action.                                                            |
-| NFR-07 | Internationalization | The UI is available in English and Japanese and follows the OS UI language (English for languages other than Japanese).                                                         |
-| NFR-08 | Environment          | Windows 10 / 11 (x64, arm64), using .NET 10. Distributed primarily as a self-contained (runtime included) single executable.                                                    |
-| NFR-09 | Maintainability      | Platform-independent processing (model, analysis, formatting), platform-dependent reading and the GUI are in separate assemblies.                                               |
-| NFR-10 | Testing              | The platform-independent part is covered by unit tests. Windows reading has integration tests that use the real clipboard. The main window is verified with headless GUI tests. |
-| NFR-11 | Automation           | Build, test and publish can be run with one script. GitHub Actions builds and tests on Windows and Linux for every push and pull request.                                       |
-| NFR-12 | Open source          | Provide a LICENSE (MIT), a README (English and Japanese) and a list of third-party libraries.                                                                                   |
+| ID     | Category             | Requirement                                                                                                                                                                                                                    |
+| ------ | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| NFR-01 | Performance          | For typical contents (10 MiB or less in total), reading and displaying completes within 1 second.                                                                                                                              |
+| NFR-02 | Performance          | Reading the clipboard does not block the UI thread for long (on Windows it runs in the background).                                                                                                                            |
+| NFR-03 | Performance          | Changes are detected within 1 second. The CPU load of monitoring is negligible.                                                                                                                                                |
+| NFR-04 | Reliability          | The application does not crash on invalid or corrupted data (inconsistent headers, out-of-range offsets, etc.). An analysis failure is shown as an error of that format.                                                       |
+| NFR-05 | Safety               | The application does not write to the clipboard except by explicit user action (FR-22).                                                                                                                                        |
+| NFR-06 | Safety               | The application never uses the network, and never saves clipboard contents to a file except by explicit user action. The GitHub URL in the About dialog (FR-18) is only handed to the default browser when the user clicks it. |
+| NFR-07 | Internationalization | The UI is available in English and Japanese and follows the OS UI language (English for languages other than Japanese).                                                                                                        |
+| NFR-08 | Environment          | Windows 10 / 11 (x64, arm64), using .NET 10. Distributed primarily as a self-contained (runtime included) single executable.                                                                                                   |
+| NFR-09 | Maintainability      | Platform-independent processing (model, analysis, formatting), platform-dependent reading and the GUI are in separate assemblies.                                                                                              |
+| NFR-10 | Testing              | The platform-independent part is covered by unit tests. Windows reading has integration tests that use the real clipboard. The main window is verified with headless GUI tests.                                                |
+| NFR-11 | Automation           | Build, test and publish can be run with one script. GitHub Actions builds and tests on Windows and Linux for every push and pull request.                                                                                      |
+| NFR-12 | Open source          | Provide a LICENSE (MIT), a README (English and Japanese) and a list of third-party libraries.                                                                                                                                  |
 
 ## 7. Out of scope
 

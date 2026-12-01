@@ -22,12 +22,13 @@ Built with C# / .NET 10 and [Avalonia UI](https://avaloniaui.net/).
   - **Hex** – classic hex dump (first 64 KiB)
   - **Analysis** – parsed structure (see below)
   - **Preview** – images (DIB/DIBV5, PNG, JPEG, GIF, BMP)
+  - Font size per tab, zoom for the preview, and a wrap toggle for text
 - Analyzers: CF_TEXT / CF_UNICODETEXT, HTML Format (header and offset validation), CF_HDROP, FileName(W),
   CF_DIB / CF_DIBV5, PNG / JPEG / GIF / BMP, CF_LOCALE, DropEffect, Rich Text Format (plain text extraction),
   URLs, CF_BITMAP, CF_ENHMETAFILE, CF_METAFILEPICT, CF_PALETTE, and signature sniffing for everything else.
 - Save the raw data of a format, or a JSON report of the whole clipboard (optionally with Base64 data).
 - Command line mode for automation.
-- English and Japanese UI (follows the OS UI language).
+- English and Japanese UI (follows the OS UI language). About dialog (**F1**).
 - Never writes to the clipboard unless you press a **Copy** button, and never uses the network.
 
 ## Command line

@@ -8,6 +8,9 @@ public interface IUserInteraction
 
     /// <summary>Puts <paramref name="text"/> on the clipboard (only on explicit user request, NFR-05).</summary>
     Task SetClipboardTextAsync(string text);
+
+    /// <summary>Shows the About dialog and waits until it is closed (FR-18).</summary>
+    Task ShowAboutAsync(AboutInfo info);
 }
 
 /// <summary>A file chosen by the user.</summary>

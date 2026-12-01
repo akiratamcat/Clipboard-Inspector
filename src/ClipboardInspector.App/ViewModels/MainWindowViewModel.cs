@@ -68,6 +68,30 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [ObservableProperty]
     private byte[]? _previewImageData;
 
+    /// <summary>Wrapping of the Text tab (FR-16). Independent of the Analysis tab, not saved.</summary>
+    [ObservableProperty]
+    private bool _isTextWrapped;
+
+    /// <summary>Wrapping of the "Text content" area of the Analysis tab (FR-16).</summary>
+    [ObservableProperty]
+    private bool _isAnalysisTextWrapped;
+
+    /// <summary>Font size of the Text tab (FR-17). Independent per tab, not saved.</summary>
+    [ObservableProperty]
+    private double _textFontSize = 14;
+
+    /// <summary>Font size of the Hex tab (FR-17).</summary>
+    [ObservableProperty]
+    private double _hexFontSize = 16;
+
+    /// <summary>Font size of the Analysis tab: the property table and the analyzed text (FR-17).</summary>
+    [ObservableProperty]
+    private double _analysisFontSize = 14;
+
+    /// <summary>Zoom level of the Preview tab, 1.0 = 100 % (FR-17; the preview has no text).</summary>
+    [ObservableProperty]
+    private double _previewZoom = 1.0;
+
     /// <summary>Initializes a new instance of the <see cref="MainWindowViewModel"/> class.</summary>
     public MainWindowViewModel(IClipboardReader reader, IUserInteraction ui, AnalyzerRegistry analyzers, CaptureOptions? options = null)
     {
@@ -95,6 +119,21 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     /// <summary>Gets a value indicating whether the selected format has a preview image.</summary>
     public bool HasPreview => PreviewImageData is not null;
+
+    /// <summary>Gets the font sizes the user can choose (FR-17, 8 to 32 px).</summary>
+    public IReadOnlyList<double> FontSizes { get; } = [8, 9, 10, 11, 12, 13, 14, 16, 18, 20, 24, 28, 32];
+
+    /// <summary>Gets the preview zoom levels the user can choose (FR-17, 25 % to 800 %).</summary>
+    public IReadOnlyList<double> PreviewZooms { get; } = [0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 6, 8];
+
+    /// <summary>Gets the displayed width of the preview image, or NaN (natural size) when the image size is unknown.</summary>
+    public double PreviewWidth => Analysis?.Image?.Width is { } w ? w * PreviewZoom : double.NaN;
+
+    /// <summary>Gets the displayed height of the preview image, or NaN (natural size) when the image size is unknown.</summary>
+    public double PreviewHeight => Analysis?.Image?.Height is { } h ? h * PreviewZoom : double.NaN;
+
+    /// <summary>Gets a value indicating whether the preview is enlarged (drawn with nearest-neighbor interpolation).</summary>
+    public bool IsPreviewEnlarged => PreviewZoom > 1;
 
     /// <summary>Gets a value indicating whether the selected format has analyzed text.</summary>
     public bool HasAnalysisText => !string.IsNullOrEmpty(Analysis?.Text);
@@ -200,6 +239,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [RelayCommand]
     public Task CopyTextAsync() => CopyAsync(TextContent);
 
+    /// <summary>Shows the About dialog (FR-18). Bound to the toolbar button and F1.</summary>
+    [RelayCommand]
+    public Task ShowAboutAsync() => _ui.ShowAboutAsync(AboutInfo.Create());
+
     partial void OnSelectedFormatChanged(FormatEntryViewModel? value)
     {
         if (value is not null)
@@ -233,7 +276,23 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     partial void OnPreviewImageDataChanged(byte[]? value) => OnPropertyChanged(nameof(HasPreview));
 
-    partial void OnAnalysisChanged(AnalysisResult? value) => OnPropertyChanged(nameof(HasAnalysisText));
+    partial void OnAnalysisChanged(AnalysisResult? value)
+    {
+        OnPropertyChanged(nameof(HasAnalysisText));
+        OnPreviewSizeChanged();
+    }
+
+    partial void OnPreviewZoomChanged(double value)
+    {
+        OnPreviewSizeChanged();
+        OnPropertyChanged(nameof(IsPreviewEnlarged));
+    }
+
+    private void OnPreviewSizeChanged()
+    {
+        OnPropertyChanged(nameof(PreviewWidth));
+        OnPropertyChanged(nameof(PreviewHeight));
+    }
 
     partial void OnAnalysisWarningsChanged(string value) => OnPropertyChanged(nameof(HasAnalysisWarnings));
 

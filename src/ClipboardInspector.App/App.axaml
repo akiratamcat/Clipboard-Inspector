@@ -5,6 +5,22 @@
   <Application.Styles>
     <FluentTheme />
     <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml" />
+    <!-- FR-15: keep scroll bars expanded (wide) instead of showing them wide only on mouse over.
+         TextBox and DataGrid pass their attached ScrollViewer.AllowAutoHide to the scroll viewer / scroll bars in
+         their templates by template binding, which wins over a style on those parts, so they need their own setters.
+         (DataGrid has its own scroll bars outside a ScrollViewer.) -->
+    <Style Selector="ScrollViewer">
+      <Setter Property="AllowAutoHide" Value="False" />
+    </Style>
+    <Style Selector="TextBox">
+      <Setter Property="ScrollViewer.AllowAutoHide" Value="False" />
+    </Style>
+    <Style Selector="DataGrid">
+      <Setter Property="ScrollViewer.AllowAutoHide" Value="False" />
+    </Style>
+    <Style Selector="ScrollBar">
+      <Setter Property="AllowAutoHide" Value="False" />
+    </Style>
   </Application.Styles>
   <Application.Resources>
     <FontFamily x:Key="MonoFont">Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, Liberation Mono, monospace</FontFamily>

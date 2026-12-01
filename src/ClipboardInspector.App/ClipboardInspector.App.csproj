@@ -12,6 +12,8 @@
   <ItemGroup>
     <!-- Window icon (all platforms). -->
     <AvaloniaResource Include="Assets\app.ico" />
+    <!-- Image in the About dialog. -->
+    <AvaloniaResource Include="Assets\app-512.png" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Avalonia" />

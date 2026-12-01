@@ -3,9 +3,9 @@
 | 項目    | 内容                  |
 | ------- | --------------------- |
 | 文書 ID | DES-001               |
-| 版      | 1.4                   |
+| 版      | 1.5                   |
 | 作成日  | 2026-11-30            |
-| 入力    | REQ-001 要件書 版 1.1 |
+| 入力    | REQ-001 要件書 版 1.2 |
 
 [English](design.md)
 
@@ -19,6 +19,7 @@
 | 1.2 | 2026-12-01 | 実装時の変更を反映（レポートのデータ同梱はチェックボックスで指定、`IUserInteraction` の形、`ClipboardReaderFactory`、結合テストのスキップ条件）。13 章「macOS / Linux 版への拡張方針」を追加                                                                                                            |
 | 1.3 | 2026-12-01 | 他 OS 対応に向けたシンボル名の見直し（`Win32FormatId`、`Win32ClipboardFormats`、`StorageKind`／`FormatKind` の値、`AccessRetry*`、`TryCreateNative`、`GetSequenceNumber`、`CfHtmlAnalyzer`、Windows 用解析器の名前空間、ANSI/OEM は Windows のみ）。レポートのスキーマを版 2 に。13.4「命名方針」を追加 |
 | 1.4 | 2026-12-01 | 英語版を追加。実装と食い違っていた記述を修正（フォルダ構成、Avalonia 読み取りの値、選択維持、CI の OS、クラス名）                                                                                                                                                                                       |
+| 1.5 | 2026-12-01 | 変更要求（要件 1.2、FR-15〜FR-18）を反映：スクロールバーを常に太く、折り返しの切り替え、タブごとのフォントサイズと表示倍率、About ダイアログ（7.3、7.4）。レビュー：docs/reviews/change-review-001.ja.md                                                                                                |
 
 ## 1. 技術選定
 
@@ -209,7 +210,7 @@ DibAnalyzer の BMP 化：`bfOffBits = 14 + biSize + マスク（BI_BITFIELDS �
 
 ```text
 +------------------------------------------------------------------------+
-| [更新 F5] [x 自動更新] [データ保存] [レポート保存]                          |
+| [更新 F5] [x 自動更新] [データ保存] [レポート保存] [バージョン情報 F1]   |
 +------------------------------------------------------------------------+
 | 取得: 12:34:56  シーケンス番号: 1234  所有者: notepad (PID 5678)  形式: 6  合計: 2KB |
 +------------------------------+-----------------------------------------+
@@ -220,33 +221,55 @@ DibAnalyzer の BMP 化：`bfOffBits = 14 + biSize + マスク（BI_BITFIELDS �
 +------------------------------------------------------------------------+
 ```
 
-| タブ       | 内容                                                                         |
-| ---------- | ---------------------------------------------------------------------------- |
-| 概要       | 形式の基本情報（ID、名前、種別、格納、サイズ、状態、メッセージ）と解析の要約 |
-| テキスト   | 文字コード選択（ComboBox）＋読み取り専用テキスト。[コピー] ボタン            |
-| 16進       | 16 進ダンプ（等幅）。[コピー] ボタン                                         |
-| 解析       | 解析器名、項目と値の表、警告・エラー、解析テキスト（HTML フラグメント等）    |
-| プレビュー | 画像（`ImagePreview` があるとき）。なければ「プレビューなし」                |
+| タブ       | 内容                                                                                                                                                            |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 概要       | 形式の基本情報（ID、名前、種別、格納、サイズ、状態、メッセージ）と解析の要約                                                                                    |
+| テキスト   | 文字コード選択（ComboBox）、[x 折り返す] チェックボックス（FR-16）、文字サイズ（FR-17）＋読み取り専用テキスト。[コピー] ボタン                                  |
+| 16進       | 16 進ダンプ（等幅）。文字サイズ（FR-17）。折り返さず、長い行は横スクロール。[コピー] ボタン                                                                     |
+| 解析       | 解析器名、項目と値の表、警告・エラー、解析テキスト（HTML フラグメント等）と [x 折り返す] チェックボックス（FR-16）。文字サイズ（FR-17）は表と解析テキストに適用 |
+| プレビュー | 画像（`ImagePreview` があるとき）。なければ「プレビューなし」。表示倍率（FR-17）                                                                                |
 
 ### 7.1 ViewModel
 
 - `MainWindowViewModel(IClipboardReader reader, IUserInteraction ui, AnalyzerRegistry analyzers)`
   - 状態（`IsAutoRefresh` の既定は true）：`Formats`（`ObservableCollection<FormatEntryViewModel>`）、`SelectedFormat`、`Snapshot`、`SnapshotSummary`、`IsAutoRefresh`、`IsAutoRefreshAvailable`、`IsBusy`、`StatusMessage`、`HasError`。
   - 選択形式の表示：`HexText`、`SelectedEncoding`、`TextContent`、`AnalysisResult`、`PreviewImageData`（`byte[]?`、D-12）。
-  - コマンド：`RefreshCommand`、`SaveFormatDataCommand`、`SaveReportCommand`（データ同梱はツールバーのチェックボックス `IncludeDataInReport` で指定。確認ダイアログは使わない）、`CopyHexCommand`、`CopyTextCommand`。
+  - コマンド：`RefreshCommand`、`SaveFormatDataCommand`、`SaveReportCommand`（データ同梱はツールバーのチェックボックス `IncludeDataInReport` で指定。確認ダイアログは使わない）、`CopyHexCommand`、`CopyTextCommand`、`ShowAboutCommand`（FR-18）。
+  - 文字サイズと表示倍率（FR-17）：`TextFontSize`（既定 14）、`HexFontSize`（既定 16）、`AnalysisFontSize`（既定 14）を `FontSizes`（8、9、10、11、12、13、14、16、18、20、24、28、32）から選ぶ。`PreviewZoom`（既定 1.0）を `PreviewZooms`（0.25、0.5、0.75、1、1.5、2、3、4、6、8）から選ぶ。タブごとに独立し、アプリの実行中だけ保持し（保存しない）、再読み込みでは戻さない。`PreviewWidth` / `PreviewHeight` は画像のサイズ × `PreviewZoom`（`ImagePreview.Width/Height` から計算。不明なら NaN＝元のサイズ）。
+  - 折り返し（FR-16）：`IsTextWrapped`（テキストタブ）、`IsAnalysisTextWrapped`（解析タブ）。互いに独立。既定は false。アプリの実行中だけ保持する（保存しない）。
+  - `ShowAboutCommand`：`AboutInfo.Create()` で情報を作り、`IUserInteraction.ShowAboutAsync` を呼ぶ。[バージョン情報] ボタンと F1 キーに割り当てる。
   - `CheckForChangesAsync()`：`GetSequenceNumber()` が前回値と異なれば `RefreshAsync()`。
   - 重複防止（D-02）：取得中に要求が来たら `_pendingRefresh = true` とし、完了後に 1 回だけ再実行。後から来た要求の呼び出し元にも実行中のタスクを返し、それを含む更新の完了まで待てるようにする（B-06）。
   - 選択維持（D-13）：再取得前の選択の `Win32FormatId`（なければ `Name`）で新しい一覧から探す。なければ先頭。
   - 失敗時（FR-05）：前回の一覧を残し、`StatusMessage` にエラー、`HasError = true`。
 - `FormatEntryViewModel`：表示用文字列と、解析結果・16 進・テキストの遅延計算（キャッシュ）。
 - 変更監視（View 側）：`DispatcherTimer` 300 ms で `CheckForChangesAsync()` を呼ぶ（NFR-03）。`IsAutoRefresh` が偽、または非対応なら何もしない。
-- `IUserInteraction`：`PickSaveFileAsync(title, suggestedName, fileTypeName, extension)` → `SaveTarget?`（書き込みストリームと表示名）、`SetClipboardTextAsync(text)`。実装は `AvaloniaUserInteraction`（`TopLevel.StorageProvider` / `Clipboard`）。
+- `IUserInteraction`：`PickSaveFileAsync(title, suggestedName, fileTypeName, extension)` → `SaveTarget?`（書き込みストリームと表示名）、`SetClipboardTextAsync(text)`、`ShowAboutAsync(AboutInfo)`。実装は `AvaloniaUserInteraction`（`TopLevel.StorageProvider` / `Clipboard`）。
 - `ClipboardReaderFactory`：OS に応じて読み取りクラスを選ぶ唯一の場所。`TryCreateNative()`（CLI 用、Windows は `Win32ClipboardReader`、他 OS は現状 null）と `Create(TopLevel)`（GUI 用、ネイティブ読み取りがなければ `AvaloniaClipboardReader`）。
 - `BytesToBitmapConverter`：`byte[]` → `Bitmap`。失敗時は null。
 
 ### 7.2 ローカライズ（D-15）
 
 `Localization/Strings` 静的クラス。起動時に `CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ja"` なら日本語辞書、そうでなければ英語辞書を選ぶ。XAML からは `{x:Static loc:Strings.Refresh}` で参照。列挙値の表示名も同クラスで提供。解析結果の項目名は英語固定。
+
+### 7.3 About ダイアログ（FR-18）
+
+- `AboutInfo(ProductName, Version, Platform, License, Copyright, RepositoryUrl)`（App/Services）。`AboutInfo.Create()` で作る。
+  - `ProductName`："Clipboard Inspector"。
+  - `Version`：`ReportBuilder.ToolVersion`（`--version` と同じ値）。
+  - `Platform`：`RuntimeInformation.OSDescription` と `RuntimeInformation.OSArchitecture`。例："Microsoft Windows 10.0.26300 (X64)"。
+  - `License`："MIT License"。`Copyright`：`AssemblyCopyrightAttribute`（`Directory.Build.props`）。
+  - `RepositoryUrl`：`https://github.com/akiratamcat/Clipboard-Inspector`。
+- `AboutWindow`：メインウィンドウを親とするモーダルダイアログ。固定サイズ（サイズ変更不可）で、アプリのアイコンを付ける。上記を「項目名：値」の行で表示する。URL は `HyperlinkButton` で、クリックしたときだけ既定のブラウザーに渡す（NFR-06）。[閉じる] ボタン（既定ボタン兼キャンセルボタン）と Esc で閉じる。
+- ツールバー末尾の [バージョン情報] ボタンと F1 キーで開く。
+- 追加する文字列（7.2）：Font size / 文字サイズ、Zoom / 表示倍率、About / バージョン情報、About のツールチップ、Wrap / 折り返す、Close / 閉じる、Version / バージョン、Platform / プラットフォーム、License / ライセンス、Website / Web サイト。
+
+### 7.4 スタイルと文字サイズ（FR-15、FR-17）
+
+- スクロールバー：`App.axaml` で、すべての `ScrollViewer` と `ScrollBar` に `AllowAutoHide = False` を、すべての `TextBox` と `DataGrid` に添付プロパティ `ScrollViewer.AllowAutoHide = False` を設定し、常に太い状態で表示する。TextBox と DataGrid は、自分の添付プロパティの値をテンプレート内の ScrollViewer やスクロールバーにテンプレートバインドで渡し、それが部品へのスタイルより優先されるため（実装時にヘッドレステストで判明。DataGrid は ScrollViewer の外に自前のスクロールバーを持つ）。
+- 文字サイズ：各タブのテキストボックス（解析タブは項目と値の表も）の `FontSize` を ViewModel にバインドする。各タブの操作行に「文字サイズ」の ComboBox を置く。16 進表示には `wrap` クラスを付けない。
+- プレビューの表示倍率：「表示倍率」の ComboBox（値は % で表示）。画像の幅・高さを `PreviewWidth` / `PreviewHeight` にバインドし、`Stretch = Fill` とする。100 % を超える拡大では最近傍補間にして画素をくっきり表示する。Avalonia 11.3 では `RenderOptions.BitmapInterpolationMode` を XAML のスタイルから設定できないため、バインドできる添付プロパティ `ImageScaling.NearestNeighbor`（Views）で `RenderOptions.SetBitmapInterpolationMode` を呼んで設定する。
+- 折り返し：折り返しが ON のとき、読み取り専用テキストボックスに `wrap` クラスを付ける（`TextWrapping = Wrap`）。
 
 ## 8. レポート（Core/Reporting、D-17）
 
@@ -293,12 +316,12 @@ DibAnalyzer の BMP 化：`bfOffBits = 14 + biSize + マスク（BI_BITFIELDS �
 
 ## 10. テスト
 
-| プロジェクト           | 種別     | 内容                                                                                                                                                                                                                                              |
-| ---------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Core.Tests             | 単体     | HexDumpFormatter、TextDecoder、Win32ClipboardFormats・分類、各解析器（正常・異常）、AnalyzerRegistry、ReportBuilder（JSON 往復）、CommandLineParser、CliRunner（偽の reader）                                                                     |
-| Core.Tests             | 頑健性   | 固定シード乱数・切り詰めデータを全解析器に与え、例外が出ないこと（D-19）                                                                                                                                                                          |
-| Platform.Windows.Tests | 結合     | 実クリップボードにテキスト・登録形式・HDROP・DIB・プライベート形式を置いて読み取り、シーケンス番号・所有者・ロック時の例外を確認。退避・復元フィクスチャ、`WindowsFact`、直列実行（D-18）。10 MiB の登録形式の取得が 1 秒以内であること（NFR-01） |
-| App.Tests              | 単体・UI | ViewModel（偽 reader・偽 IUserInteraction：更新、選択維持、エラー保持、重複防止、保存）、ヘッドレスで MainWindow 表示・選択・タブ内容、Strings の英日切替                                                                                         |
+| プロジェクト           | 種別     | 内容                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ---------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Core.Tests             | 単体     | HexDumpFormatter、TextDecoder、Win32ClipboardFormats・分類、各解析器（正常・異常）、AnalyzerRegistry、ReportBuilder（JSON 往復）、CommandLineParser、CliRunner（偽の reader）                                                                                                                                                                                                                                                                                                                                                               |
+| Core.Tests             | 頑健性   | 固定シード乱数・切り詰めデータを全解析器に与え、例外が出ないこと（D-19）                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Platform.Windows.Tests | 結合     | 実クリップボードにテキスト・登録形式・HDROP・DIB・プライベート形式を置いて読み取り、シーケンス番号・所有者・ロック時の例外を確認。退避・復元フィクスチャ、`WindowsFact`、直列実行（D-18）。10 MiB の登録形式の取得が 1 秒以内であること（NFR-01）                                                                                                                                                                                                                                                                                           |
+| App.Tests              | 単体・UI | ViewModel（偽 reader・偽 IUserInteraction：更新、選択維持、エラー保持、重複防止、保存、About コマンドと表示内容、折り返しと文字サイズの既定値・独立性、表示倍率からのプレビューのサイズ）、ヘッドレスで MainWindow 表示・選択・タブ内容、2 つの領域の折り返しの切り替え、各タブの文字サイズの選択が部品に反映されること、表示倍率が画像のサイズに反映されること、16 進表示が折り返さないこと、すべての ScrollBar で `AllowAutoHide` が false かつ `IsExpanded` が true、About ダイアログの内容とリンク先、F1 の割り当て、Strings の英日切替 |
 
 ## 11. ビルド・CI（D-20）
 

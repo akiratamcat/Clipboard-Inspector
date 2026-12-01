@@ -22,12 +22,13 @@ C# / .NET 10 と [Avalonia UI](https://avaloniaui.net/) で作っています。
   - **16進**：16 進ダンプ（先頭 64 KiB）
   - **解析**：構造の解析結果（下記）
   - **プレビュー**：画像（DIB/DIBV5、PNG、JPEG、GIF、BMP）
+  - タブごとの文字サイズ、プレビューの表示倍率、テキストの折り返しの切り替え
 - 解析対象：CF_TEXT / CF_UNICODETEXT、HTML Format（ヘッダとオフセットの検査）、CF_HDROP、FileName(W)、
   CF_DIB / CF_DIBV5、PNG / JPEG / GIF / BMP、CF_LOCALE、DropEffect、Rich Text Format（本文抽出）、URL、
   CF_BITMAP、CF_ENHMETAFILE、CF_METAFILEPICT、CF_PALETTE。その他はシグネチャから内容を推定
 - 形式の生データ保存、クリップボード全体の JSON レポート保存（データの Base64 同梱も可）
 - 自動化向けのコマンドラインモード
-- 英語・日本語 UI（OS の表示言語に従う）
+- 英語・日本語 UI（OS の表示言語に従う）。バージョン情報ダイアログ（**F1**）
 - **コピー** ボタンを押したとき以外はクリップボードに書き込みません。ネットワーク通信もしません
 
 ## コマンドライン

@@ -3,9 +3,9 @@
 | Item        | Value                            |
 | ----------- | -------------------------------- |
 | Document ID | DES-001                          |
-| Version     | 1.4                              |
+| Version     | 1.5                              |
 | Created     | 2026-11-30                       |
-| Input       | REQ-001 requirements version 1.1 |
+| Input       | REQ-001 requirements version 1.2 |
 
 [日本語版](design.ja.md)
 
@@ -19,6 +19,7 @@
 | 1.2     | 2026-12-01 | Reflected changes made during implementation (including data in the report is chosen with a checkbox, the shape of `IUserInteraction`, `ClipboardReaderFactory`, skip conditions of the integration tests). Added chapter 13 "Extending to macOS / Linux"                                                                     |
 | 1.3     | 2026-12-01 | Reviewed symbol names for cross-platform support (`Win32FormatId`, `Win32ClipboardFormats`, values of `StorageKind` / `FormatKind`, `AccessRetry*`, `TryCreateNative`, `GetSequenceNumber`, `CfHtmlAnalyzer`, namespace for Windows analyzers, ANSI/OEM on Windows only). Report schema version 2. Added 13.4 "Naming policy" |
 | 1.4     | 2026-12-01 | Added the English version. Corrected descriptions that did not match the implementation (folder layout, Avalonia reader values, selection keeping, CI platforms, class names)                                                                                                                                                 |
+| 1.5     | 2026-12-01 | Change request (requirements 1.2, FR-15 to FR-18): scroll bars always wide, wrapping toggles, font size and zoom per tab, About dialog (7.3, 7.4). Review: docs/reviews/change-review-001.md                                                                                                                                  |
 
 ## 1. Technology choices
 
@@ -209,7 +210,7 @@ Bytes are read with the bounds-checked `Bin` helper (little endian). Out-of-rang
 
 ```text
 +------------------------------------------------------------------------+
-| [Refresh F5] [x Auto refresh] [Save data] [Save report]                |
+| [Refresh F5] [x Auto refresh] [Save data] [Save report] [About F1]     |
 +------------------------------------------------------------------------+
 | Captured: 12:34:56  Sequence: 1234  Owner: notepad (PID 5678)  Formats: 6  Total: 2KB |
 +------------------------------+-----------------------------------------+
@@ -220,33 +221,55 @@ Bytes are read with the bounds-checked `Bin` helper (little endian). Out-of-rang
 +------------------------------------------------------------------------+
 ```
 
-| Tab      | Contents                                                                                                  |
-| -------- | --------------------------------------------------------------------------------------------------------- |
-| Overview | Basic information of the format (ID, name, kind, storage, size, status, message) and the analysis summary |
-| Text     | Encoding selection (ComboBox) and read-only text. [Copy] button                                           |
-| Hex      | Hex dump (monospace). [Copy] button                                                                       |
-| Analysis | Analyzer name, table of items and values, warnings and errors, analyzed text (HTML fragment, etc.)        |
-| Preview  | Image (when there is an `ImagePreview`), otherwise "No preview"                                           |
+| Tab      | Contents                                                                                                                                                                                          |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Overview | Basic information of the format (ID, name, kind, storage, size, status, message) and the analysis summary                                                                                         |
+| Text     | Encoding selection (ComboBox), [x Wrap] checkbox (FR-16), font size (FR-17) and read-only text. [Copy] button                                                                                     |
+| Hex      | Hex dump (monospace). Font size (FR-17). Never wrapped; long lines scroll horizontally. [Copy] button                                                                                             |
+| Analysis | Analyzer name, table of items and values, warnings and errors, analyzed text (HTML fragment, etc.) with a [x Wrap] checkbox (FR-16). Font size (FR-17) applies to the table and the analyzed text |
+| Preview  | Image (when there is an `ImagePreview`), otherwise "No preview". Zoom level (FR-17)                                                                                                               |
 
 ### 7.1 View models
 
 - `MainWindowViewModel(IClipboardReader reader, IUserInteraction ui, AnalyzerRegistry analyzers)`
   - State (`IsAutoRefresh` defaults to true): `Formats` (`ObservableCollection<FormatEntryViewModel>`), `SelectedFormat`, `Snapshot`, `SnapshotSummary`, `IsAutoRefresh`, `IsAutoRefreshAvailable`, `IsBusy`, `StatusMessage`, `HasError`.
   - Display of the selected format: `HexText`, `SelectedEncoding`, `TextContent`, `AnalysisResult`, `PreviewImageData` (`byte[]?`, D-12).
-  - Commands: `RefreshCommand`, `SaveFormatDataCommand`, `SaveReportCommand` (whether to include data is chosen with the toolbar checkbox `IncludeDataInReport`; no confirmation dialog), `CopyHexCommand`, `CopyTextCommand`.
+  - Commands: `RefreshCommand`, `SaveFormatDataCommand`, `SaveReportCommand` (whether to include data is chosen with the toolbar checkbox `IncludeDataInReport`; no confirmation dialog), `CopyHexCommand`, `CopyTextCommand`, `ShowAboutCommand` (FR-18).
+  - Font size and zoom (FR-17): `TextFontSize` (default 14), `HexFontSize` (default 16), `AnalysisFontSize` (default 14), chosen from `FontSizes` (8, 9, 10, 11, 12, 13, 14, 16, 18, 20, 24, 28, 32); `PreviewZoom` (default 1.0) chosen from `PreviewZooms` (0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 6, 8). Independent per tab, kept only while the application runs (not saved), not reset by refresh. `PreviewWidth` / `PreviewHeight` = image size × `PreviewZoom` (from `ImagePreview.Width/Height`; NaN when unknown, i.e. natural size).
+  - Wrapping (FR-16): `IsTextWrapped` (Text tab) and `IsAnalysisTextWrapped` (Analysis tab), independent of each other, default false. Kept only while the application runs (not saved).
+  - `ShowAboutCommand` builds `AboutInfo.Create()` and calls `IUserInteraction.ShowAboutAsync`. Bound to the [About] button and the F1 key.
   - `CheckForChangesAsync()`: calls `RefreshAsync()` when `GetSequenceNumber()` differs from the previous value.
   - Preventing overlap (D-02): a request during a read sets `_pendingRefresh = true` and one more read runs after completion. Callers of later requests also get the running task, so they can wait until the read that covers their request completes (B-06).
   - Keeping the selection (D-13): look up the previous selection in the new list by `Win32FormatId` (by `Name` when there is none). If not found, select the first row.
   - On failure (FR-05): keep the previous list, put the error in `StatusMessage` and set `HasError = true`.
 - `FormatEntryViewModel`: display strings and lazily computed (cached) analysis, hex and text.
 - Change monitoring (view side): a 300 ms `DispatcherTimer` calls `CheckForChangesAsync()` (NFR-03). Does nothing when `IsAutoRefresh` is false or change detection is unsupported.
-- `IUserInteraction`: `PickSaveFileAsync(title, suggestedName, fileTypeName, extension)` → `SaveTarget?` (write stream and display name), `SetClipboardTextAsync(text)`. Implemented by `AvaloniaUserInteraction` (`TopLevel.StorageProvider` / `Clipboard`).
+- `IUserInteraction`: `PickSaveFileAsync(title, suggestedName, fileTypeName, extension)` → `SaveTarget?` (write stream and display name), `SetClipboardTextAsync(text)`, `ShowAboutAsync(AboutInfo)`. Implemented by `AvaloniaUserInteraction` (`TopLevel.StorageProvider` / `Clipboard`).
 - `ClipboardReaderFactory`: the only place that chooses the reader for the platform. `TryCreateNative()` (also used by the CLI; `Win32ClipboardReader` on Windows, currently null on other platforms) and `Create(TopLevel)` (GUI; `AvaloniaClipboardReader` when there is no native reader).
 - `BytesToBitmapConverter`: `byte[]` → `Bitmap`; null on failure.
 
 ### 7.2 Localization (D-15)
 
 Static class `Localization/Strings`. At startup it selects the Japanese dictionary when `CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ja"` and the English dictionary otherwise. XAML refers to it with `{x:Static loc:Strings.Refresh}`. Display names of enum values are also provided by this class. Item names in analysis results stay in English.
+
+### 7.3 About dialog (FR-18)
+
+- `AboutInfo(ProductName, Version, Platform, License, Copyright, RepositoryUrl)` in App/Services, created by `AboutInfo.Create()`:
+  - `ProductName`: "Clipboard Inspector".
+  - `Version`: `ReportBuilder.ToolVersion` (the same value as `--version`).
+  - `Platform`: `RuntimeInformation.OSDescription` and `RuntimeInformation.OSArchitecture`, e.g. "Microsoft Windows 10.0.26300 (X64)".
+  - `License`: "MIT License". `Copyright`: `AssemblyCopyrightAttribute` (`Directory.Build.props`).
+  - `RepositoryUrl`: `https://github.com/akiratamcat/Clipboard-Inspector`.
+- `AboutWindow`: modal dialog owned by the main window, fixed size, not resizable, with the application icon. Shows the items above as label/value rows. The URL is a `HyperlinkButton` that hands the URL to the default browser only when clicked (NFR-06). [Close] button (default and cancel button) and Esc close it.
+- Opened with the [About] button at the end of the toolbar and with F1.
+- New strings (7.2): Font size / 文字サイズ, Zoom / 表示倍率, About / バージョン情報, About tooltip, Wrap / 折り返す, Close / 閉じる, Version / バージョン, Platform / プラットフォーム, License / ライセンス, Website / Web サイト.
+
+### 7.4 Styles and font sizes (FR-15, FR-17)
+
+- Scroll bars: `App.axaml` sets `AllowAutoHide = False` on all `ScrollViewer`s and `ScrollBar`s, and the attached `ScrollViewer.AllowAutoHide = False` on all `TextBox`es and `DataGrid`s, so scroll bars are always shown expanded. TextBox and DataGrid pass their attached value to the scroll viewer / scroll bars in their templates by template binding, which wins over a style on those parts (found by the headless test during implementation; DataGrid has its own scroll bars outside a ScrollViewer).
+- Font sizes: `FontSize` of the text box of each tab (and of the property table in the Analysis tab) is bound to the view model; a ComboBox labeled "Font size" is placed in each tab's tool row. The hex view never gets the `wrap` class.
+- Preview zoom: a ComboBox labeled "Zoom" with values shown as percentages. The image width and height are bound to `PreviewWidth` / `PreviewHeight` with `Stretch = Fill`; nearest-neighbor interpolation above 100 % keeps pixels sharp. Because `RenderOptions.BitmapInterpolationMode` cannot be set from XAML styles in Avalonia 11.3, the bindable attached property `ImageScaling.NearestNeighbor` (Views) applies it with `RenderOptions.SetBitmapInterpolationMode`.
+- Wrapping: the read-only text boxes get the `wrap` class when wrapping is on (`TextWrapping = Wrap`).
 
 ## 8. Report (Core/Reporting, D-17)
 
@@ -293,12 +316,12 @@ Schema versions:
 
 ## 10. Testing
 
-| Project                | Type        | Contents                                                                                                                                                                                                                                                                                               |
-| ---------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Core.Tests             | Unit        | HexDumpFormatter, TextDecoder, Win32ClipboardFormats and classification, each analyzer (normal and error cases), AnalyzerRegistry, ReportBuilder (JSON round trip), CommandLineParser, CliRunner (fake reader)                                                                                         |
-| Core.Tests             | Robustness  | Feed fixed-seed random and truncated data to all analyzers and check that no exception is thrown (D-19)                                                                                                                                                                                                |
-| Platform.Windows.Tests | Integration | Put text, registered formats, HDROP, DIB and private formats on the real clipboard and read them; check the sequence number, owner and the exception when locked. Backup/restore fixture, `WindowsFact`, serial execution (D-18). Reading a 10 MiB registered format takes less than 1 second (NFR-01) |
-| App.Tests              | Unit / UI   | View model (fake reader, fake IUserInteraction: refresh, keeping the selection, keeping results on error, overlap prevention, saving), headless display of MainWindow, selection and tab contents, English/Japanese switching of Strings                                                               |
+| Project                | Type        | Contents                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ---------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Core.Tests             | Unit        | HexDumpFormatter, TextDecoder, Win32ClipboardFormats and classification, each analyzer (normal and error cases), AnalyzerRegistry, ReportBuilder (JSON round trip), CommandLineParser, CliRunner (fake reader)                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Core.Tests             | Robustness  | Feed fixed-seed random and truncated data to all analyzers and check that no exception is thrown (D-19)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Platform.Windows.Tests | Integration | Put text, registered formats, HDROP, DIB and private formats on the real clipboard and read them; check the sequence number, owner and the exception when locked. Backup/restore fixture, `WindowsFact`, serial execution (D-18). Reading a 10 MiB registered format takes less than 1 second (NFR-01)                                                                                                                                                                                                                                                                                                                     |
+| App.Tests              | Unit / UI   | View model (fake reader, fake IUserInteraction: refresh, keeping the selection, keeping results on error, overlap prevention, saving, About command and its contents, wrapping and font size defaults and independence, preview size from zoom), headless display of MainWindow, selection and tab contents, wrapping toggles of both areas, font size selection of each tab applied to the controls, preview zoom applied to the image size, hex view never wraps, every ScrollBar has `AllowAutoHide` false and `IsExpanded` true, About dialog contents and link URL, F1 binding, English/Japanese switching of Strings |
 
 ## 11. Build and CI (D-20)
 

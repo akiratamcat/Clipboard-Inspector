@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
+using ClipboardInspector.App.Views;
 
 namespace ClipboardInspector.App.Services;
 
@@ -45,5 +46,20 @@ public sealed class AvaloniaUserInteraction : IUserInteraction
         {
             await clipboard.SetTextAsync(text);
         }
+    }
+
+    /// <inheritdoc/>
+    public Task ShowAboutAsync(AboutInfo info)
+    {
+        var dialog = new AboutWindow { DataContext = info };
+        return _topLevel is Window owner ? dialog.ShowDialog(owner) : ShowNonModalAsync(dialog);
+    }
+
+    private static Task ShowNonModalAsync(Window dialog)
+    {
+        var closed = new TaskCompletionSource();
+        dialog.Closed += (_, _) => closed.TrySetResult();
+        dialog.Show();
+        return closed.Task;
     }
 }
