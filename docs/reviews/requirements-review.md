@@ -1,35 +1,37 @@
-# 要件書レビュー記録
+# Requirements review record
 
-| 項目 | 内容 |
-| --- | --- |
-| 対象 | docs/requirements/requirements.md 版 0.1 |
-| レビュー日 | 2026-11-30 |
-| 観点 | 網羅性、明確性（検証可能か）、実現可能性、一貫性、OSS 公開への適合性 |
-| 結論 | 要修正（指摘 18 件）。修正後、版 1.0 とする。 |
+| Item        | Value                                                                                                    |
+| ----------- | -------------------------------------------------------------------------------------------------------- |
+| Target      | docs/requirements/requirements.md version 0.1                                                            |
+| Review date | 2026-11-30                                                                                               |
+| Viewpoints  | Completeness, clarity (verifiability), feasibility, consistency, suitability for open-source publication |
+| Conclusion  | Changes required (18 findings). Version 1.0 after the fixes.                                             |
 
-## 指摘一覧
+[日本語版](requirements-review.ja.md)
 
-| No | 区分 | 対象 | 指摘内容 | 対応方針 |
-| --- | --- | --- | --- | --- |
-| R-01 | 明確性 | FR-01 | 「詳細まで調べる」という目的に対し、一覧の項目が少ない。標準/登録/プライベート形式の区別、データの格納方式（HGLOBAL, GDI オブジェクトなど）、読み取りエラーの表示がない。 | 一覧の表示項目を列挙して明確にする。 |
-| R-02 | 網羅性 | 全体 | クリップボード全体の情報（Windows のシーケンス番号、所有者プロセス、取得日時）がない。「どのアプリが置いたか」は調査で最も重要な情報の一つ。 | スナップショット情報の要件 FR を追加。 |
-| R-03 | 明確性 | FR-03 | テキストの文字コードが規定されていない。CF_TEXT は ANSI、CF_UNICODETEXT は UTF-16LE、HTML Format は UTF-8 など形式ごとに異なる。 | 自動判定と、利用者による文字コード切替を要件化。終端 NUL の扱いも規定。 |
-| R-04 | 明確性 | FR-05 | 「代表的な形式」が曖昧で検証できない。 | 解析対象形式と解析内容を表で列挙する。 |
-| R-05 | 明確性 | FR-04 | 対応画像形式が未定義。 | DIB / DIBV5 / PNG / JPEG / GIF などを列挙。 |
-| R-06 | 網羅性 | 全体 | 大容量データ（数百 MB の画像など）への対応がない。全量を 16 進表示するとフリーズする。 | 読み取り上限と表示上限を要件化。 |
-| R-07 | 網羅性 | 全体 | 遅延レンダリング形式や、他プロセスがクリップボードを開いている場合（ロック）の挙動が規定されていない。 | 再試行と、エラー時もアプリが落ちないことを要件化。 |
-| R-08 | 実現可能性 | C-02 | macOS / Linux 版の範囲が不明。Avalonia の標準クリップボード API は生バイトや形式 ID を取得できず、Windows と同等の詳細さは出せない。 | フェーズ分けを明記。フェーズ 1 は Windows 詳細版＋他 OS は Avalonia API による基本版（ビルド可能な状態）とする。 |
-| R-09 | 検証可能性 | NFR-01 | 「快適に」は検証不能。 | 数値目標（起動時間、取得時間、UI 非ブロック）を設定。 |
-| R-10 | 網羅性 | NFR | 対応 OS バージョン、実行環境（.NET ランタイム）、配布形態が未定義。 | 追加する。 |
-| R-11 | 網羅性 | FR | 調査結果を共有する手段がない（不具合報告に添付したい）。 | 全体レポート（JSON）出力を追加。 |
-| R-12 | 自動化 | C-04/NFR-02 | 自動化の具体的な範囲がない（CI、ヘッドレス UI テスト、コマンドライン動作）。 | CI、テスト種別、カバレッジ方針を明記。GUI を起動せずレポートを出す CLI モードを追加し、E2E テストの自動化に使う。 |
-| R-13 | 網羅性 | 全体 | UI 言語が未定義。OSS として公開するなら英語は必須。利用者は日本語話者。 | 英語・日本語の UI を OS の言語設定で切り替える。 |
-| R-14 | 安全性 | 全体 | 本ツールがクリップボードを書き換えてしまうと調査対象を壊す。 | 利用者の明示的な操作（16 進テキストのコピー等）以外ではクリップボードに書き込まないことを要件化。 |
-| R-15 | 安全性 | 全体 | クリップボードにはパスワード等の機密情報が入ることがある。 | ネットワーク通信をしない、勝手にファイルへ保存しないことを明記。 |
-| R-16 | 網羅性 | FR-01 | プライベート形式や GDI オブジェクト範囲の形式は HGLOBAL として読むと不正アクセスの恐れがある。 | 安全に読めない形式は「読み取り不可（理由）」と表示する要件にする。 |
-| R-17 | 一貫性 | 6 章 | 対象外に「編集」があるが、16 進コピー等の書き込みとの境界が曖昧。 | 対象外の記述を明確化。 |
-| R-18 | OSS | NFR-03 | ライセンス表記、README、第三者ライブラリのライセンス適合が未定義。 | 追加する。 |
+## Findings
 
-## 修正結果
+| No   | Category      | Target      | Finding                                                                                                                                                                                                                             | Resolution                                                                                                                                             |
+| ---- | ------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| R-01 | Clarity       | FR-01       | The list has few columns for the goal of "inspecting in detail". It does not distinguish standard / registered / private formats, does not show how the data is stored (HGLOBAL, GDI objects, etc.), and does not show read errors. | List the columns explicitly.                                                                                                                           |
+| R-02 | Completeness  | Overall     | There is no information about the clipboard as a whole (Windows sequence number, owner process, capture time). "Which application put it there" is one of the most important pieces of information for an investigation.            | Add an FR for snapshot information.                                                                                                                    |
+| R-03 | Clarity       | FR-03       | The text encoding is not specified. It differs per format: CF_TEXT is ANSI, CF_UNICODETEXT is UTF-16LE, HTML Format is UTF-8, and so on.                                                                                            | Require automatic detection and switching by the user. Also specify how the terminating NUL is handled.                                                |
+| R-04 | Clarity       | FR-05       | "Typical formats" is vague and cannot be verified.                                                                                                                                                                                  | List the formats to analyze and what is analyzed in a table.                                                                                           |
+| R-05 | Clarity       | FR-04       | Supported image formats are not defined.                                                                                                                                                                                            | List DIB / DIBV5 / PNG / JPEG / GIF, etc.                                                                                                              |
+| R-06 | Completeness  | Overall     | Large data (images of hundreds of MB, etc.) is not considered. Showing all of it as hex would freeze the application.                                                                                                               | Require limits for reading and for display.                                                                                                            |
+| R-07 | Completeness  | Overall     | Behavior for delayed-rendering formats and when another process has the clipboard open (locked) is not specified.                                                                                                                   | Require retries and that the application does not crash on errors.                                                                                     |
+| R-08 | Feasibility   | C-02        | The scope of the macOS / Linux versions is unclear. The standard Avalonia clipboard API cannot provide raw bytes or format IDs, so the same level of detail as on Windows is not possible.                                          | State the phases. Phase 1 is the detailed Windows version plus a basic version for other platforms using the Avalonia API (in a buildable state).      |
+| R-09 | Verifiability | NFR-01      | "Comfortably" cannot be verified.                                                                                                                                                                                                   | Set numeric targets (startup time, read time, non-blocking UI).                                                                                        |
+| R-10 | Completeness  | NFR         | Supported OS versions, runtime environment (.NET runtime) and distribution form are not defined.                                                                                                                                    | Add them.                                                                                                                                              |
+| R-11 | Completeness  | FR          | There is no way to share the results (e.g. to attach to a bug report).                                                                                                                                                              | Add a report (JSON) of the whole clipboard.                                                                                                            |
+| R-12 | Automation    | C-04/NFR-02 | The concrete scope of automation (CI, headless UI tests, command line operation) is missing.                                                                                                                                        | State CI, test types and the coverage policy. Add a CLI mode that writes a report without starting the GUI, to be used for automated end-to-end tests. |
+| R-13 | Completeness  | Overall     | The UI language is not defined. English is mandatory for an open-source project, while the user is a Japanese speaker.                                                                                                              | Provide English and Japanese UIs switched by the OS language setting.                                                                                  |
+| R-14 | Safety        | Overall     | If the tool itself modified the clipboard, it would destroy what is being investigated.                                                                                                                                             | Require that the tool never writes to the clipboard except by explicit user action (copying hex text, etc.).                                           |
+| R-15 | Safety        | Overall     | The clipboard can contain sensitive information such as passwords.                                                                                                                                                                  | State that the tool never uses the network and never saves to files on its own.                                                                        |
+| R-16 | Completeness  | FR-01       | Reading private formats or formats in the GDI object range as HGLOBAL may cause invalid memory access.                                                                                                                              | Require that formats that cannot be read safely are shown as "unreadable (reason)".                                                                    |
+| R-17 | Consistency   | Chapter 6   | "Editing" is out of scope, but the boundary with writing such as copying hex text is unclear.                                                                                                                                       | Clarify the out-of-scope statement.                                                                                                                    |
+| R-18 | Open source   | NFR-03      | License notice, README and license compatibility of third-party libraries are not defined.                                                                                                                                          | Add them.                                                                                                                                              |
 
-全指摘を版 1.0 に反映した（docs/requirements/requirements.md の改版履歴を参照）。
+## Result
+
+All findings were applied in version 1.0 (see the revision history of docs/requirements/requirements.md).

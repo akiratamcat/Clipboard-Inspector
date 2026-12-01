@@ -1,78 +1,80 @@
-# テスト報告書
+# Test report
 
-| 項目 | 内容 |
-| --- | --- |
-| 対象 | Clipboard Inspector 0.1.0（要件 REQ-001 版 1.1、設計 DES-001 版 1.2） |
-| 実施日 | 2026-12-01 |
-| 環境 | Windows 11 Pro（10.0.26300）、.NET SDK 10.0.404、Release 構成 |
-| 実行方法 | `./scripts/build.ps1 -Coverage -Publish -Runtime win-x64`（初回）、`./scripts/build.ps1 -RequireClipboard -Coverage`（再実施） |
-| 結論 | 全 164 件合格（Windows 結合テストを含む）。初回はクリップボードにアクセスできずスキップした結合テストを再実施し、見つかったテストの不具合 B-05 を修正した。 |
+| Item        | Value                                                                                                                                                                                                                             |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Target      | Clipboard Inspector 0.1.0 (requirements REQ-001 version 1.1, design DES-001 version 1.2)                                                                                                                                          |
+| Date        | 2026-12-01                                                                                                                                                                                                                        |
+| Environment | Windows 11 Pro (10.0.26300), .NET SDK 10.0.404, Release configuration                                                                                                                                                             |
+| Command     | `./scripts/build.ps1 -Coverage -Publish -Runtime win-x64` (first run), `./scripts/build.ps1 -RequireClipboard -Coverage` (rerun)                                                                                                  |
+| Conclusion  | All 164 tests passed (including the Windows integration tests). The integration tests that were skipped in the first run because the clipboard was not accessible were run again, and the test defect B-05 found there was fixed. |
 
-## 1. 結果サマリ
+[日本語版](test-report.ja.md)
 
-| テストプロジェクト | 合格 | 失敗 | スキップ | 合計 |
-| --- | --- | --- | --- | --- |
-| ClipboardInspector.Core.Tests | 127 | 0 | 0 | 127 |
-| ClipboardInspector.Platform.Windows.Tests | 11 | 0 | 0 | 11 |
-| ClipboardInspector.App.Tests | 26 | 0 | 0 | 26 |
-| 合計 | 164 | 0 | 0 | 164 |
+## 1. Summary
 
-### コードカバレッジ（行 / 分岐）
+| Test project                              | Passed | Failed | Skipped | Total |
+| ----------------------------------------- | ------ | ------ | ------- | ----- |
+| ClipboardInspector.Core.Tests             | 127    | 0      | 0       | 127   |
+| ClipboardInspector.Platform.Windows.Tests | 11     | 0      | 0       | 11    |
+| ClipboardInspector.App.Tests              | 26     | 0      | 0       | 26    |
+| Total                                     | 164    | 0      | 0       | 164   |
 
-| アセンブリ | 行 | 分岐 | 備考 |
-| --- | --- | --- | --- |
-| ClipboardInspector.Core | 90.6 % | 76.3 % | Core.Tests による |
-| ClipboardInspector（App） | 80.1 % | 63.2 % | App.Tests による |
-| ClipboardInspector.Platform.Windows | 74.8 % | 54.7 % | Platform.Windows.Tests（結合テスト）による |
+### Code coverage (line / branch)
 
-## 2. Windows 結合テストの実施経緯
+| Assembly                            | Line   | Branch | Notes                                         |
+| ----------------------------------- | ------ | ------ | --------------------------------------------- |
+| ClipboardInspector.Core             | 90.6 % | 76.3 % | By Core.Tests                                 |
+| ClipboardInspector (App)            | 80.1 % | 63.2 % | By App.Tests                                  |
+| ClipboardInspector.Platform.Windows | 74.8 % | 54.7 % | By Platform.Windows.Tests (integration tests) |
 
-初回の実施時は、実施環境（VS Code 拡張から起動されたエージェントのプロセス）でクリップボードを開くと Win32 エラー 5（アクセス拒否）になり、結合テストは理由付きでスキップされた（設計 11 章）。
-同じプロセスでは PowerShell の `Get-Clipboard` や WinForms の `Clipboard` も失敗したため、本ツールの不具合ではなく環境の制約と判断し、回避はしなかった。
-後の確認で、初回の実施時は Windows が画面ロック中（Win+L）だったことが分かった。ロック中は入力デスクトップがロック画面に切り替わり、既定のデスクトップのプロセスからのクリップボードアクセスが拒否されるため、これが原因と考えられる（ロック解除後は同じ実行方法でアクセスできた）。
+## 2. History of the Windows integration tests
 
-その後、利用者が通常のターミナルで `./scripts/build.ps1 -RequireClipboard` を実行したところ、`Locked_clipboard_throws_after_retries` が失敗した（B-05）。
-テストを修正したあと `./scripts/build.ps1 -RequireClipboard -Coverage` で再実施し、11 件すべて合格した。
+In the first run, opening the clipboard from the test environment (an agent process started from the VS Code extension) failed with Win32 error 5 (access denied), and the integration tests were skipped with a reason (design chapter 11).
+PowerShell's `Get-Clipboard` and WinForms' `Clipboard` also failed in the same process, so this was judged to be an environment restriction rather than a defect of the tool, and it was not worked around.
+It was later found that Windows was locked (Win+L) during the first run. While the workstation is locked, the input desktop switches to the lock screen and clipboard access from processes on the default desktop is denied, which is the likely cause (after unlocking, the same command could access the clipboard).
 
-## 3. 要件ごとの確認結果
+Afterwards, the user ran `./scripts/build.ps1 -RequireClipboard` in a normal terminal, and `Locked_clipboard_throws_after_retries` failed (B-05).
+After fixing the test, `./scripts/build.ps1 -RequireClipboard -Coverage` was run again and all 11 tests passed.
 
-| 要件 | 確認方法 | 結果 |
-| --- | --- | --- |
-| FR-01 形式一覧 | Win 結合（全種別）、ヘッドレス UI（一覧表示） | 合格 |
-| FR-02 スナップショット情報 | VM テスト（要約に所有者・Seq）、Win 結合（所有者・シーケンス番号） | 合格 |
-| FR-03 手動更新 | VM テスト | 合格 |
-| FR-04 自動更新・選択維持 | VM テスト（変化時のみ再取得、OFF 時は何もしない、ID で選択維持、消えたら先頭） | 合格 |
-| FR-05 ロック時再試行・前回保持 | VM テスト（エラー時に前回結果を保持）、Win 結合（再試行後に例外） | 合格 |
-| FR-06 読み取り不可形式 | 単体（分類・理由）、VM、Win 結合（0x0200） | 合格 |
-| FR-07 読み取り上限 | Win 結合（切り詰め）、Avalonia 読み取りの変換テスト | 合格 |
-| FR-10 16 進表示 | 単体（書式、端数行、64 KiB 上限）、UI | 合格 |
-| FR-11 テキスト表示 | 単体（6 文字コード、BOM、NUL 終端、UTF-16 の境界、切り詰め）、VM（文字コード切替） | 合格 |
-| FR-12 画像プレビュー | 単体（DIB→BMP 変換、V5、ビットフィールド、色テーブル、PNG/GIF/JPEG 寸法）、UI（Bitmap 表示） | 合格 |
-| FR-13 解析 | 単体（全解析器の正常系・異常系） | 合格 |
-| FR-14 シグネチャ推定 | 単体（ZIP、PDF、OLE、XML、JSON、UTF-16、バイナリ、空、"BM" 始まりのテキストの誤検出防止） | 合格 |
-| FR-20 データ保存 | VM テスト（生データ、ファイル名の安全化、キャンセル、読み取り不可） | 合格 |
-| FR-21 レポート保存 | 単体（JSON 構造・往復）、VM（データ同梱あり／なし） | 合格 |
-| FR-22 コピー | VM テスト | 合格 |
-| FR-23 CLI | 単体（引数解析、終了コード 0/1/2、ファイル・標準出力）、発行版 exe（`--version`→0、不正引数→2） | 合格 |
-| NFR-01 1 秒以内 | Win 結合（10 MiB の取得＋解析） | 合格 |
-| NFR-02 UI 非ブロック | コードレビュー（`Task.Run` で読み取り・解析） | 合格 |
-| NFR-04 壊れたデータ | 単体（20 形式 × 固定シード乱数・切り詰めデータ約 300 パターン、例外が外に出ないこと）。このテストで LCID 範囲外時の例外漏れを検出し修正済み | 合格 |
-| NFR-07 英日 UI | 単体（ja / en / その他→英語）、UI スクリーンショット（日本語表示） | 合格 |
-| NFR-08 配布 | win-x64 自己完結・単一ファイル発行（約 96 MB）、GUI 起動確認 | 合格 |
-| NFR-11 自動化 | ビルドスクリプト 1 本で復元〜発行まで実行。GitHub Actions（Windows / Linux / macOS）定義を作成 | スクリプト：合格 / CI：未実行（GitHub 未公開のため） |
+## 3. Results per requirement
 
-## 4. テスト中に見つかった不具合と対応
+| Requirement                                   | Verification                                                                                                                                                                         | Result                                           |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------ |
+| FR-01 Format list                             | Windows integration (all kinds), headless UI (list display)                                                                                                                          | Passed                                           |
+| FR-02 Snapshot information                    | VM tests (owner and sequence number in the summary), Windows integration (owner, sequence number)                                                                                    | Passed                                           |
+| FR-03 Manual refresh                          | VM tests                                                                                                                                                                             | Passed                                           |
+| FR-04 Auto refresh, keep selection            | VM tests (refresh only on change, nothing when off, keep selection by ID, first row when it disappeared)                                                                             | Passed                                           |
+| FR-05 Retry when locked, keep previous result | VM tests (keep the previous result on error), Windows integration (exception after retries)                                                                                          | Passed                                           |
+| FR-06 Unreadable formats                      | Unit (classification, reason), VM, Windows integration (0x0200)                                                                                                                      | Passed                                           |
+| FR-07 Read limit                              | Windows integration (truncation), conversion tests of the Avalonia reader                                                                                                            | Passed                                           |
+| FR-10 Hex view                                | Unit (format, partial last line, 64 KiB limit), UI                                                                                                                                   | Passed                                           |
+| FR-11 Text view                               | Unit (6 encodings, BOM, NUL terminator, UTF-16 boundary, truncation), VM (switching encodings)                                                                                       | Passed                                           |
+| FR-12 Image preview                           | Unit (DIB to BMP conversion, V5, bit fields, color table, PNG/GIF/JPEG size), UI (Bitmap display)                                                                                    | Passed                                           |
+| FR-13 Analysis                                | Unit (normal and error cases of all analyzers)                                                                                                                                       | Passed                                           |
+| FR-14 Signature sniffing                      | Unit (ZIP, PDF, OLE, XML, JSON, UTF-16, binary, empty, no false detection of text starting with "BM")                                                                                | Passed                                           |
+| FR-20 Save data                               | VM tests (raw data, safe file names, cancel, unreadable)                                                                                                                             | Passed                                           |
+| FR-21 Save report                             | Unit (JSON structure, round trip), VM (with and without data)                                                                                                                        | Passed                                           |
+| FR-22 Copy                                    | VM tests                                                                                                                                                                             | Passed                                           |
+| FR-23 CLI                                     | Unit (argument parsing, exit codes 0/1/2, file and standard output), published exe (`--version` → 0, invalid argument → 2)                                                           | Passed                                           |
+| NFR-01 Within 1 second                        | Windows integration (reading and analyzing 10 MiB)                                                                                                                                   | Passed                                           |
+| NFR-02 Non-blocking UI                        | Code review (reading and analysis with `Task.Run`)                                                                                                                                   | Passed                                           |
+| NFR-04 Corrupted data                         | Unit (20 formats × about 300 patterns of fixed-seed random and truncated data; no exception escapes). This test found an exception leaking for an out-of-range LCID, which was fixed | Passed                                           |
+| NFR-07 English/Japanese UI                    | Unit (ja / en / others → English), UI screenshot (Japanese)                                                                                                                          | Passed                                           |
+| NFR-08 Distribution                           | win-x64 self-contained single-file publish (about 96 MB), GUI startup check                                                                                                          | Passed                                           |
+| NFR-11 Automation                             | One build script runs everything from restore to publish. GitHub Actions workflow (Windows / Linux / macOS) created                                                                  | Script: passed / CI: not run (not yet on GitHub) |
 
-| No | 内容 | 対応 |
-| --- | --- | --- |
-| B-01 | CF_LOCALE に範囲外の値があると `ArgumentOutOfRangeException` が解析器から漏れる | `ArgumentException` 全般を捕捉するよう修正 |
-| B-02 | 形式一覧の列幅が足りず、種別・格納・サイズ・状態の列が潰れて見えない（ヘッドレス UI のスクリーンショットで確認） | 列を固定幅にして横スクロール可能にし、左ペインを広げた |
-| B-03 | 結合テストのロック用スレッドで例外が出るとテストホストが異常終了する | スレッド内で例外を捕捉するよう修正 |
-| B-04 | BMP シグネチャ判定が "BM" だけで、"BM" で始まるテキストを画像と誤認しうる（レビューで検出） | DIB ヘッダサイズとオフセットの妥当性も確認するよう修正し、テストを追加 |
-| B-05 | 結合テスト `Locked_clipboard_throws_after_retries` が失敗（例外が出ない）。ロック役のスレッドが `OpenClipboard(NULL)` で開いており、読み取り側も `NULL` で開くため、Windows が同じ所有者とみなしてロック中でも開けていた（テストの不具合。本体は正しい） | ロック役のスレッドが専用のメッセージ専用ウィンドウを作り、そのウィンドウでクリップボードを開くよう修正 |
-| B-06 | GitHub Actions の macOS でヘッドレス UI テストが失敗（一覧 0 件）。ウィンドウ表示時の自動更新中に `RefreshAsync()` を呼ぶと、要求を保留にしてすぐ戻るため、更新完了前に検証していた（タイミング依存。Windows・Linux では再現せず） | 保留にした要求の呼び出し元にも実行中のタスクを返し、更新完了まで待てるよう ViewModel を修正。単体テストで、後続の要求が早く完了しないことを確認 |
+## 4. Defects found during testing
 
-## 5. 残課題
+| No   | Description                                                                                                                                                                                                                                                                                                                        | Fix                                                                                                                                                   |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| B-01 | An out-of-range CF_LOCALE value let `ArgumentOutOfRangeException` escape from the analyzer                                                                                                                                                                                                                                         | Catch all `ArgumentException`s                                                                                                                        |
+| B-02 | The format list columns were too narrow, so kind, storage, size and status were squashed (seen in a headless UI screenshot)                                                                                                                                                                                                        | Use fixed column widths with horizontal scrolling and widen the left pane                                                                             |
+| B-03 | An exception in the locking thread of an integration test crashed the test host                                                                                                                                                                                                                                                    | Catch exceptions inside the thread                                                                                                                    |
+| B-04 | BMP detection only checked "BM", so text starting with "BM" could be taken for an image (found in review)                                                                                                                                                                                                                          | Also validate the DIB header size and offset, and add tests                                                                                           |
+| B-05 | The integration test `Locked_clipboard_throws_after_retries` failed (no exception). The locking thread opened the clipboard with `OpenClipboard(NULL)` and the reader also opened it with `NULL`, so Windows treated them as the same owner and allowed the open while "locked" (a test defect; the product was correct)           | The locking thread creates its own message-only window and opens the clipboard with it                                                                |
+| B-06 | A headless UI test failed on the macOS GitHub Actions runner (0 rows in the list). Calling `RefreshAsync()` while the refresh started by showing the window was running only deferred the request and returned immediately, so the test checked before the refresh finished (timing dependent; not reproduced on Windows or Linux) | Return the running task to callers of deferred requests so they can wait for completion. A unit test checks that later requests do not complete early |
 
-- GitHub に公開後、CI の 3 OS での結果を確認すること。
-- macOS / Linux のネイティブ詳細読み取り（フェーズ 2、設計 13 章）。
+## 5. Open items
+
+- Check the CI results on the three platforms after publishing to GitHub.
+- Native detailed readers for macOS / Linux (phase 2, design chapter 13).

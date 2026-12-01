@@ -1,65 +1,67 @@
-# 要件書・設計書 整合性確認
+# Consistency check of the requirements and the design
 
-| 項目 | 内容 |
-| --- | --- |
-| 対象 | REQ-001 版 1.0 / DES-001 版 1.0 |
-| 確認日 | 2026-11-30 |
-| 結論 | 不整合 3 件を検出し、要件書を 1.1、設計書を 1.1 に修正して解消した。 |
+| Item       | Value                                                                                                |
+| ---------- | ---------------------------------------------------------------------------------------------------- |
+| Target     | REQ-001 version 1.0 / DES-001 version 1.0                                                            |
+| Check date | 2026-11-30                                                                                           |
+| Conclusion | Found 3 inconsistencies and resolved them by updating the requirements to 1.1 and the design to 1.1. |
 
-## 1. 要件 → 設計 対応表
+[日本語版](consistency-check.ja.md)
 
-| 要件 | 設計 | テスト | 判定 |
-| --- | --- | --- | --- |
-| C-01 C# / Avalonia | 1 章 | ― | OK |
-| C-02 多 OS・フェーズ | 2 章、4.2、4.3 | CI（Windows / Linux ビルド） | OK |
-| C-03 MIT | 1 章（依存ライセンス） | ― | OK |
-| C-04 自動化 | 10、11 章 | ― | OK |
-| FR-01 形式一覧 | 3 章、4.2、7 章 | Win 結合、UI | OK |
-| FR-02 スナップショット情報 | 3 章、4.2 手順 4・6、7 章 | Win 結合、VM | OK |
-| FR-03 手動更新 | 7.1 `RefreshCommand`、F5 | VM | OK |
-| FR-04 自動更新・選択維持 | 7.1 `CheckForChangesAsync`、`ChangeMonitor`、選択維持 | VM | **不整合 I-01** → 解消 |
-| FR-05 ロック時再試行 | 4.1 `CaptureOptions`、4.2 手順 1、7.1 失敗時 | Win 結合、VM | OK |
-| FR-06 読み取り不可形式 | 4.2 表 | Win 結合 | OK |
-| FR-07 読み取り上限 | 3 章、4.1 | Win 結合 | OK |
-| FR-10 16 進表示 | 6 章 `HexDumpFormatter` | 単体 | OK |
-| FR-11 テキスト表示 | 6 章 `TextDecoder` | 単体 | OK |
-| FR-12 画像プレビュー | 5 章 DibAnalyzer / ImageAnalyzer、7.1 コンバーター | 単体、UI | OK |
-| FR-13 / 5.3 解析 | 5 章 解析器表 | 単体 | OK（設計で METAFILEPICT・PALETTE を追加。要件の上位互換） |
-| FR-14 シグネチャ推定 | 5 章 SignatureSniffer | 単体 | OK |
-| FR-20 データ保存 | 7.1 `SaveFormatDataCommand` | VM | OK |
-| FR-21 レポート保存 | 8 章、7.1 `SaveReportCommand` | 単体、VM | OK |
-| FR-22 コピー | 7.1 `CopyHexCommand` / `CopyTextCommand` | VM | OK |
-| FR-23 CLI | 9 章 | 単体 | **不整合 I-02** → 解消 |
-| NFR-01 1 秒以内 | 4.2（バックグラウンド読み取り） | ― | **不整合 I-03** → 解消 |
-| NFR-02 UI 非ブロック | 4.2 `Task.Run` | ― | OK |
-| NFR-03 検知 1 秒以内 | 7.1 `ChangeMonitor` 300 ms | ― | OK |
-| NFR-04 壊れたデータ | 5 章 Registry 例外捕捉、`ByteReader` | 頑健性テスト | OK |
-| NFR-05 書き込み制限 | 7.1（書き込みは Copy コマンドのみ） | ― | OK |
-| NFR-06 通信なし・自動保存なし | 全体（通信処理なし。保存は利用者操作のみ） | ― | OK |
-| NFR-07 英日 UI | 7.2 | App 単体 | OK |
-| NFR-08 環境 | 1 章、11 章 publish | ― | OK |
-| NFR-09 分離 | 2 章 | ― | OK |
-| NFR-10 テスト | 10 章 | ― | OK |
-| NFR-11 自動化 | 11 章 | ― | OK |
-| NFR-12 OSS 文書 | （設計に記載なし） | ― | OK（README・LICENSE・THIRD-PARTY-NOTICES を成果物として作成。設計 11 章に追記） |
+## 1. Requirements to design traceability
 
-## 2. 検出した不整合と対応
+| Requirement                            | Design                                                             | Test                       | Result                                                                                               |
+| -------------------------------------- | ------------------------------------------------------------------ | -------------------------- | ---------------------------------------------------------------------------------------------------- |
+| C-01 C# / Avalonia                     | Chapter 1                                                          | -                          | OK                                                                                                   |
+| C-02 Multiple platforms, phases        | Chapter 2, 4.2, 4.3                                                | CI (Windows / Linux build) | OK                                                                                                   |
+| C-03 MIT                               | Chapter 1 (dependency licenses)                                    | -                          | OK                                                                                                   |
+| C-04 Automation                        | Chapters 10, 11                                                    | -                          | OK                                                                                                   |
+| FR-01 Format list                      | Chapter 3, 4.2, chapter 7                                          | Windows integration, UI    | OK                                                                                                   |
+| FR-02 Snapshot information             | Chapter 3, 4.2 steps 4 and 6, chapter 7                            | Windows integration, VM    | OK                                                                                                   |
+| FR-03 Manual refresh                   | 7.1 `RefreshCommand`, F5                                           | VM                         | OK                                                                                                   |
+| FR-04 Auto refresh, keep selection     | 7.1 `CheckForChangesAsync`, `ChangeMonitor`, keeping the selection | VM                         | **Inconsistency I-01** → resolved                                                                    |
+| FR-05 Retry when locked                | 4.1 `CaptureOptions`, 4.2 step 1, 7.1 on failure                   | Windows integration, VM    | OK                                                                                                   |
+| FR-06 Unreadable formats               | 4.2 table                                                          | Windows integration        | OK                                                                                                   |
+| FR-07 Read limit                       | Chapter 3, 4.1                                                     | Windows integration        | OK                                                                                                   |
+| FR-10 Hex view                         | Chapter 6 `HexDumpFormatter`                                       | Unit                       | OK                                                                                                   |
+| FR-11 Text view                        | Chapter 6 `TextDecoder`                                            | Unit                       | OK                                                                                                   |
+| FR-12 Image preview                    | Chapter 5 DibAnalyzer / ImageAnalyzer, 7.1 converter               | Unit, UI                   | OK                                                                                                   |
+| FR-13 / 5.3 Analysis                   | Chapter 5 analyzer table                                           | Unit                       | OK (the design adds METAFILEPICT and PALETTE, a superset of the requirements)                        |
+| FR-14 Signature sniffing               | Chapter 5 SignatureSniffer                                         | Unit                       | OK                                                                                                   |
+| FR-20 Save data                        | 7.1 `SaveFormatDataCommand`                                        | VM                         | OK                                                                                                   |
+| FR-21 Save report                      | Chapter 8, 7.1 `SaveReportCommand`                                 | Unit, VM                   | OK                                                                                                   |
+| FR-22 Copy                             | 7.1 `CopyHexCommand` / `CopyTextCommand`                           | VM                         | OK                                                                                                   |
+| FR-23 CLI                              | Chapter 9                                                          | Unit                       | **Inconsistency I-02** → resolved                                                                    |
+| NFR-01 Within 1 second                 | 4.2 (background reading)                                           | -                          | **Inconsistency I-03** → resolved                                                                    |
+| NFR-02 Non-blocking UI                 | 4.2 `Task.Run`                                                     | -                          | OK                                                                                                   |
+| NFR-03 Detection within 1 second       | 7.1 `ChangeMonitor` 300 ms                                         | -                          | OK                                                                                                   |
+| NFR-04 Corrupted data                  | Chapter 5 registry catches exceptions, `ByteReader`                | Robustness tests           | OK                                                                                                   |
+| NFR-05 Write restriction               | 7.1 (only the Copy commands write)                                 | -                          | OK                                                                                                   |
+| NFR-06 No network, no automatic saving | Overall (no network code; saving only by user action)              | -                          | OK                                                                                                   |
+| NFR-07 English/Japanese UI             | 7.2                                                                | App unit                   | OK                                                                                                   |
+| NFR-08 Environment                     | Chapter 1, chapter 11 publish                                      | -                          | OK                                                                                                   |
+| NFR-09 Separation                      | Chapter 2                                                          | -                          | OK                                                                                                   |
+| NFR-10 Testing                         | Chapter 10                                                         | -                          | OK                                                                                                   |
+| NFR-11 Automation                      | Chapter 11                                                         | -                          | OK                                                                                                   |
+| NFR-12 Open-source documents           | (not in the design)                                                | -                          | OK (README, LICENSE and THIRD-PARTY-NOTICES are created as deliverables; added to design chapter 11) |
 
-| No | 内容 | 対応 |
-| --- | --- | --- |
-| I-01 | 要件 FR-04 は「必須」だが、設計 4.3 では非 Windows の Avalonia 読み取りは変更検知に非対応。要件 3.1 のフェーズ 1 範囲と FR-04 の記述が一致していない。 | 要件 3.1 に「FR-02 のシーケンス番号・所有者、FR-04、FR-06、FR-07、FR-23 は Windows のみ。他 OS はフェーズ 2」と明記（要件 1.1）。 |
-| I-02 | 要件 FR-23 は OS を限定していないが、設計 9 章は非 Windows で終了コード 2。 | I-01 と同じ修正で解消。 |
-| I-03 | NFR-01（1 秒以内）を確認するテストが設計 10 章にない。 | 設計 10 章の Win 結合テストに「10 MiB の登録形式を置き、取得が 1 秒以内」を追加（設計 1.1）。 |
+## 2. Inconsistencies found and resolutions
 
-## 3. 用語・数値の一致確認
+| No   | Description                                                                                                                                                                                    | Resolution                                                                                                                                                              |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| I-01 | Requirement FR-04 is "mandatory", but in design 4.3 the Avalonia reader on non-Windows platforms does not support change detection. The phase 1 scope in requirement 3.1 does not match FR-04. | State in requirement 3.1 that "the sequence number and owner in FR-02, FR-04, FR-06, FR-07 and FR-23 are Windows only; other platforms are phase 2" (requirements 1.1). |
+| I-02 | Requirement FR-23 does not restrict the platform, but design chapter 9 returns exit code 2 on non-Windows platforms.                                                                           | Resolved by the same change as I-01.                                                                                                                                    |
+| I-03 | Design chapter 10 has no test for NFR-01 (within 1 second).                                                                                                                                    | Add "put a 10 MiB registered format and check that reading takes less than 1 second" to the Windows integration tests in design chapter 10 (design 1.1).                |
 
-| 項目 | 要件 | 設計 | 判定 |
-| --- | --- | --- | --- |
-| 読み取り上限 | 256 MiB | `MaxBytesPerFormat = 256 MiB` | 一致 |
-| 16 進表示上限 | 64 KiB | `HexDumpFormatter maxBytes = 64 KiB` | 一致 |
-| テキスト表示上限 | 1 MiB | `TextDecoder maxBytes = 1 MiB` | 一致 |
-| 文字コード | UTF-8 / UTF-16LE / UTF-16BE / ANSI / OEM / Latin-1 | `TextEncodingKind` 6 種 | 一致 |
-| 自動更新の既定 | ON | `IsAutoRefresh` 既定 true（7.1 に追記） | 一致 |
-| CLI 引数 | `--report <path>` | 9 章 | 一致 |
-| プライベート形式範囲 | 0x0200〜0x02FF | 同左 | 一致 |
-| GDI オブジェクト範囲 | 0x0300〜0x03FF | 同左 | 一致 |
+## 3. Terms and values
+
+| Item                 | Requirements                                       | Design                                          | Result |
+| -------------------- | -------------------------------------------------- | ----------------------------------------------- | ------ |
+| Read limit           | 256 MiB                                            | `MaxBytesPerFormat = 256 MiB`                   | Match  |
+| Hex view limit       | 64 KiB                                             | `HexDumpFormatter maxBytes = 64 KiB`            | Match  |
+| Text view limit      | 1 MiB                                              | `TextDecoder maxBytes = 1 MiB`                  | Match  |
+| Encodings            | UTF-8 / UTF-16LE / UTF-16BE / ANSI / OEM / Latin-1 | 6 values of `TextEncodingKind`                  | Match  |
+| Auto refresh default | On                                                 | `IsAutoRefresh` defaults to true (added to 7.1) | Match  |
+| CLI arguments        | `--report <path>`                                  | Chapter 9                                       | Match  |
+| Private format range | 0x0200 to 0x02FF                                   | Same                                            | Match  |
+| GDI object range     | 0x0300 to 0x03FF                                   | Same                                            | Match  |

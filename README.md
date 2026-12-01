@@ -45,7 +45,7 @@ Exit codes: `0` success, `1` failure (e.g. clipboard locked), `2` invalid argume
 
 Requirements: [.NET SDK 10](https://dotnet.microsoft.com/download).
 
-See the [development guide](docs/development.md) (Japanese) for all build and test options, filtering tests, output locations, CI and the release procedure.
+See the [development guide](docs/development.md) for all build and test options, filtering tests, output locations, CI and the release procedure.
 
 ```powershell
 ./scripts/build.ps1                                  # restore, build, test (Release)
@@ -59,11 +59,11 @@ Run from source: `dotnet run --project src/ClipboardInspector.App`.
 
 ### Tests
 
-| Project | Contents |
-| --- | --- |
-| `ClipboardInspector.Core.Tests` | Unit tests for analyzers, text/hex formatting, reports, CLI, robustness against malformed data |
+| Project                                     | Contents                                                                                       |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `ClipboardInspector.Core.Tests`             | Unit tests for analyzers, text/hex formatting, reports, CLI, robustness against malformed data |
 | `ClipboardInspector.Platform.Windows.Tests` | Integration tests against the real Windows clipboard (the clipboard is backed up and restored) |
-| `ClipboardInspector.App.Tests` | View model tests and headless UI tests (Avalonia.Headless) |
+| `ClipboardInspector.App.Tests`              | View model tests and headless UI tests (Avalonia.Headless)                                     |
 
 The Windows integration tests are skipped when the test process cannot open the clipboard (for example while the
 workstation is locked, in a disconnected remote desktop session, or inside a restricted sandbox). Set `CLIPBOARD_TESTS_REQUIRED=1` (or `build.ps1 -RequireClipboard`) to make them fail instead.
@@ -71,7 +71,7 @@ workstation is locked, in a disconnected remote desktop session, or inside a res
 ## Project layout
 
 ```text
-docs/        requirements, design, reviews, test report (Japanese)
+docs/        requirements, design, reviews, test report, development guide (English and Japanese)
 src/         ClipboardInspector.Core / .Platform.Windows / .App
 tests/       test projects
 scripts/     build scripts

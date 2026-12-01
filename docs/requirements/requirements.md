@@ -1,125 +1,127 @@
-# Clipboard Inspector 要件書
+# Clipboard Inspector Requirements
 
-| 項目 | 内容 |
-| --- | --- |
-| 文書 ID | REQ-001 |
-| 版 | 1.1 |
-| 作成日 | 2026-11-30 |
+| Item        | Value      |
+| ----------- | ---------- |
+| Document ID | REQ-001    |
+| Version     | 1.1        |
+| Created     | 2026-11-30 |
 
-## 改版履歴
+[日本語版](requirements.ja.md)
 
-| 版 | 日付 | 内容 |
-| --- | --- | --- |
-| 0.1 | 2026-11-30 | 初版 |
-| 1.0 | 2026-11-30 | レビュー（docs/reviews/requirements-review.md、指摘 R-01〜R-18）を反映 |
-| 1.1 | 2026-11-30 | 整合性確認（docs/reviews/consistency-check.md、I-01/I-02）を反映。3.1 に他 OS の対象外要件を明記 |
+## Revision history
 
-## 1. 目的
+| Version | Date       | Changes                                                                                                                                            |
+| ------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0.1     | 2026-11-30 | First draft                                                                                                                                        |
+| 1.0     | 2026-11-30 | Applied the review (docs/reviews/requirements-review.md, findings R-01 to R-18)                                                                    |
+| 1.1     | 2026-11-30 | Applied the consistency check (docs/reviews/consistency-check.md, I-01/I-02). Stated in 3.1 which requirements are out of scope on other platforms |
 
-OS のクリップボードに格納されている内容を、形式（フォーマット）単位で詳細に調べる GUI ツールを提供する。
-アプリ開発者が「どのアプリが、何を、どの形式で置いたか」を確認・デバッグできることを主な目的とする。
+## 1. Purpose
 
-## 2. 対象ユーザー
+Provide a GUI tool that inspects the contents of the operating system clipboard in detail, format by format.
+The main goal is to let application developers check and debug "which application put what, in which formats".
 
-- クリップボード連携を実装・デバッグするソフトウェア開発者
-- コピー＆ペーストの不具合を調査するサポート担当者・上級ユーザー
+## 2. Target users
 
-## 3. 前提・制約
+- Software developers who implement and debug clipboard integration
+- Support staff and advanced users who investigate copy-and-paste problems
 
-| ID | 内容 |
-| --- | --- |
-| C-01 | 開発言語は C#、GUI フレームワークは Avalonia UI とする。 |
-| C-02 | 対象 OS は Windows / macOS / Linux。開発はフェーズに分ける（3.1 節）。 |
-| C-03 | MIT ライセンスの OSS として GitHub で公開する。依存ライブラリは MIT と両立するライセンス（MIT / Apache-2.0 / BSD など）に限る。 |
-| C-04 | ビルドとテストは可能な限り自動化する。 |
+## 3. Assumptions and constraints
 
-### 3.1 フェーズ
+| ID   | Description                                                                                                                                      |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| C-01 | The language is C# and the GUI framework is Avalonia UI.                                                                                         |
+| C-02 | Target platforms are Windows, macOS and Linux. Development is split into phases (section 3.1).                                                   |
+| C-03 | Published on GitHub as open source under the MIT License. Dependencies are limited to licenses compatible with MIT (MIT, Apache-2.0, BSD, etc.). |
+| C-04 | Building and testing are automated as far as possible.                                                                                           |
 
-| フェーズ | 範囲 |
-| --- | --- |
-| 1（本開発） | Windows：OS ネイティブ API による詳細版（本書の全必須要件）。macOS / Linux：Avalonia 標準 API による基本版（形式名一覧、テキスト・バイト列の表示）。ビルドが通り、起動できること。 |
-| 2（将来） | macOS（NSPasteboard）、Linux（X11 / Wayland）のネイティブ読み取りによる詳細版。 |
+### 3.1 Phases
 
-フェーズ 1 の macOS / Linux 版では、次の要件は対象外（フェーズ 2 で対応）とする：FR-02 のシーケンス番号・所有者、FR-04（自動更新）、FR-06、FR-07、FR-23（CLI）。
+| Phase                | Scope                                                                                                                                                                                                                            |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 (this development) | Windows: detailed version using native OS APIs (all mandatory requirements in this document). macOS / Linux: basic version using the standard Avalonia API (list of format names, text and byte views). It must build and start. |
+| 2 (future)           | Detailed versions for macOS (NSPasteboard) and Linux (X11 / Wayland) using native readers.                                                                                                                                       |
 
-## 4. 用語
+In phase 1, the following requirements are out of scope for the macOS / Linux versions (handled in phase 2): the sequence number and owner in FR-02, FR-04 (auto refresh), FR-06, FR-07 and FR-23 (CLI).
 
-| 用語 | 意味 |
-| --- | --- |
-| 形式（フォーマット） | クリップボード上の 1 つのデータ表現。Windows では数値 ID と名前を持つ（例：13 = CF_UNICODETEXT）。 |
-| 標準形式 | OS が定義済みの形式（Windows の CF_*、ID 1〜0x11 など）。 |
-| 登録形式 | アプリが RegisterClipboardFormat で登録した形式（ID 0xC000〜0xFFFF）。 |
-| スナップショット | ある時点のクリップボード全体の読み取り結果。 |
+## 4. Terms
 
-## 5. 機能要件
+| Term              | Meaning                                                                                                         |
+| ----------------- | --------------------------------------------------------------------------------------------------------------- |
+| Format            | One data representation on the clipboard. On Windows it has a numeric ID and a name (e.g. 13 = CF_UNICODETEXT). |
+| Standard format   | A format predefined by the OS (Windows CF_*, IDs 1 to 0x11, etc.).                                              |
+| Registered format | A format registered by an application with RegisterClipboardFormat (IDs 0xC000 to 0xFFFF).                      |
+| Snapshot          | The result of reading the whole clipboard at one point in time.                                                 |
 
-### 5.1 読み取り
+## 5. Functional requirements
 
-| ID | 要件 | 優先度 |
-| --- | --- | --- |
-| FR-01 | クリップボード上の全形式を、クリップボードに格納された順序で一覧表示する。各行に次を表示する：順序番号、形式 ID（10 進・16 進）、形式名、種別（標準／登録／プライベート／GDI オブジェクト／その他／未分類。プライベート・GDI オブジェクト・その他は Windows のみ）、格納方式（バイト列／GDI ビットマップ／GDI 拡張メタファイル／GDI パレット／なし。GDI は Windows のみ）、データサイズ（バイト）、状態（正常／切り詰め／読み取り不可＋理由）。 | 必須 |
-| FR-02 | スナップショット情報として、取得日時、シーケンス番号（Windows）、所有者ウィンドウのプロセス名と PID（Windows、取得できる場合）、形式数、合計サイズを表示する。 | 必須 |
-| FR-03 | 手動で再読み込みできる（ボタンおよび F5 キー）。 | 必須 |
-| FR-04 | クリップボードの変更を検知して自動で再読み込みできる。自動再読み込みは ON/OFF を切り替えられる（既定 ON）。再読み込み後も、同じ形式が存在すれば選択を維持する。 | 必須 |
-| FR-05 | 他プロセスがクリップボードを開いている場合は短い間隔で再試行し、それでも失敗した場合はエラーを表示して前回の結果を保持する。 | 必須 |
-| FR-06 | 安全に読み取れない形式（Windows のプライベート形式 0x0200〜0x02FF、GDI オブジェクト形式 0x0300〜0x03FF、未知の GDI ハンドル形式など）はデータを読まず、「読み取り不可（理由）」と表示する。 | 必須 |
-| FR-07 | 1 形式あたりの読み取りサイズに上限（既定 256 MiB）を設け、超える場合は先頭のみ読み取り「切り詰め」と表示する。 | 必須 |
+### 5.1 Reading
 
-### 5.2 表示
+| ID    | Requirement                                                                                                                                                                                                                                                                                                                                                                                                                                    | Priority  |
+| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| FR-01 | List all formats on the clipboard in the order they were placed. Each row shows: index, format ID (decimal and hexadecimal), format name, kind (standard / registered / private / GDI object / other / unclassified; private, GDI object and other are Windows only), storage (bytes / GDI bitmap / GDI enhanced metafile / GDI palette / none; GDI is Windows only), data size (bytes), and status (OK / truncated / unreadable with reason). | Mandatory |
+| FR-02 | Show snapshot information: capture time, sequence number (Windows), process name and PID of the owner window (Windows, when available), number of formats and total size.                                                                                                                                                                                                                                                                      | Mandatory |
+| FR-03 | The clipboard can be read again manually (button and F5 key).                                                                                                                                                                                                                                                                                                                                                                                  | Mandatory |
+| FR-04 | Clipboard changes are detected and the clipboard is read again automatically. Auto refresh can be turned on and off (default on). After a refresh, the selection is kept if the same format still exists.                                                                                                                                                                                                                                      | Mandatory |
+| FR-05 | When another process has the clipboard open, retry at short intervals; if it still fails, show an error and keep the previous result.                                                                                                                                                                                                                                                                                                          | Mandatory |
+| FR-06 | Formats that cannot be read safely (Windows private formats 0x0200 to 0x02FF, GDI object formats 0x0300 to 0x03FF, unknown GDI handle formats, etc.) are not read and are shown as "unreadable (reason)".                                                                                                                                                                                                                                      | Mandatory |
+| FR-07 | The size read per format has an upper limit (default 256 MiB). Larger data is read only up to the limit and shown as "truncated".                                                                                                                                                                                                                                                                                                              | Mandatory |
 
-| ID | 要件 | 優先度 |
-| --- | --- | --- |
-| FR-10 | 選択した形式のデータを 16 進ダンプ（オフセット、16 バイト/行、ASCII 欄）で表示する。表示は先頭 64 KiB までとし、超える場合はその旨を表示する。 | 必須 |
-| FR-11 | 選択した形式のデータをテキストとして表示する。文字コードは形式から自動判定し（CF_UNICODETEXT＝UTF-16LE、CF_TEXT＝システムの ANSI コードページ、CF_OEMTEXT＝OEM コードページ、HTML Format＝UTF-8 など）、利用者が UTF-8 / UTF-16LE / UTF-16BE / ANSI / OEM / Latin-1 から切り替えられる（ANSI / OEM は Windows のみ）。終端の NUL 文字以降は表示しない。表示は先頭 1 MiB 相当までとする。 | 必須 |
-| FR-12 | 画像データをプレビュー表示する。対象：CF_DIB、CF_DIBV5、PNG（形式名 "PNG" / "image/png" またはシグネチャ一致）、JPEG、GIF、BMP。画像の幅・高さ・ビット深度も表示する。 | 必須 |
-| FR-13 | 次の形式を解析し、項目と値の表で表示する（5.3 節）。 | 必須 |
-| FR-14 | 解析器を持たない形式でも、先頭バイトのシグネチャ（PNG、JPEG、GIF、ZIP、PDF、RTF、UTF-8/16 BOM 等）から内容の種類を推定して表示する。 | 推奨 |
+### 5.2 Display
 
-### 5.3 解析対象形式
+| ID    | Requirement                                                                                                                                                                                                                                                                                                                                                                                                                                    | Priority    |
+| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| FR-10 | Show the data of the selected format as a hex dump (offset, 16 bytes per line, ASCII column). Only the first 64 KiB is shown; if there is more, say so.                                                                                                                                                                                                                                                                                        | Mandatory   |
+| FR-11 | Show the data of the selected format as text. The encoding is chosen automatically from the format (CF_UNICODETEXT = UTF-16LE, CF_TEXT = the system ANSI code page, CF_OEMTEXT = the OEM code page, HTML Format = UTF-8, etc.), and the user can switch between UTF-8 / UTF-16LE / UTF-16BE / ANSI / OEM / Latin-1 (ANSI / OEM are Windows only). Text after the terminating NUL character is not shown. Up to about the first 1 MiB is shown. | Mandatory   |
+| FR-12 | Show a preview of image data. Targets: CF_DIB, CF_DIBV5, PNG (format name "PNG" / "image/png" or a matching signature), JPEG, GIF, BMP. Also show the image width, height and bit depth.                                                                                                                                                                                                                                                       | Mandatory   |
+| FR-13 | Analyze the following formats and show the results as a table of items and values (section 5.3).                                                                                                                                                                                                                                                                                                                                               | Mandatory   |
+| FR-14 | For formats without an analyzer, guess the kind of content from the leading byte signature (PNG, JPEG, GIF, ZIP, PDF, RTF, UTF-8/16 BOM, etc.) and show it.                                                                                                                                                                                                                                                                                    | Recommended |
 
-| 形式 | 解析内容 |
-| --- | --- |
-| CF_TEXT / CF_OEMTEXT / CF_UNICODETEXT | 文字数、行数、終端 NUL の有無 |
-| HTML Format | ヘッダ（Version、StartHTML、EndHTML、StartFragment、EndFragment、SourceURL）、フラグメント本文、オフセットの妥当性検査 |
-| CF_HDROP | ファイル数、各ファイルパス、ワイド文字か否か |
-| FileName / FileNameW | ファイルパス |
-| CF_DIB / CF_DIBV5 | BITMAPINFOHEADER / BITMAPV5HEADER の各項目（幅、高さ、ビット数、圧縮方式、色マスク等） |
-| CF_LOCALE | LCID と対応するカルチャ名 |
-| Preferred DropEffect 等の DWORD 形式 | 値と DROPEFFECT フラグ名（COPY / MOVE / LINK） |
-| Rich Text Format | RTF ヘッダ情報、制御語を除いた本文の概略 |
-| UniformResourceLocator / UniformResourceLocatorW | URL |
-| CF_BITMAP | BITMAP 構造体の項目（幅、高さ、ビット数） |
-| CF_ENHMETAFILE | ENHMETAHEADER の項目（境界、レコード数、サイズ） |
+### 5.3 Formats to analyze
 
-### 5.4 出力
+| Format                                           | Analysis                                                                                                              |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| CF_TEXT / CF_OEMTEXT / CF_UNICODETEXT            | Number of characters, number of lines, whether NUL terminated                                                         |
+| HTML Format                                      | Header (Version, StartHTML, EndHTML, StartFragment, EndFragment, SourceURL), fragment body, validation of the offsets |
+| CF_HDROP                                         | Number of files, each file path, whether wide characters are used                                                     |
+| FileName / FileNameW                             | File path                                                                                                             |
+| CF_DIB / CF_DIBV5                                | Fields of BITMAPINFOHEADER / BITMAPV5HEADER (width, height, bit count, compression, color masks, etc.)                |
+| CF_LOCALE                                        | LCID and the corresponding culture name                                                                               |
+| DWORD formats such as Preferred DropEffect       | Value and DROPEFFECT flag names (COPY / MOVE / LINK)                                                                  |
+| Rich Text Format                                 | RTF header information and an outline of the text without control words                                               |
+| UniformResourceLocator / UniformResourceLocatorW | URL                                                                                                                   |
+| CF_BITMAP                                        | Fields of the BITMAP structure (width, height, bit count)                                                             |
+| CF_ENHMETAFILE                                   | Fields of ENHMETAHEADER (bounds, number of records, size)                                                             |
 
-| ID | 要件 | 優先度 |
-| --- | --- | --- |
-| FR-20 | 選択した形式の生データをファイルに保存できる。 | 必須 |
-| FR-21 | スナップショット全体をレポート（JSON）として保存できる。データ本体は Base64 で含める／含めないを選べる。 | 必須 |
-| FR-22 | 16 進ダンプ・テキスト表示の内容を、利用者の操作でクリップボードへコピーできる。 | 推奨 |
-| FR-23 | GUI を表示せずにレポートを出力するコマンドラインモード（`--report <path>`）を持つ。終了コードで成否を返す。 | 必須（自動テストに使用） |
+### 5.4 Output
 
-## 6. 非機能要件
+| ID    | Requirement                                                                                                                        | Priority                            |
+| ----- | ---------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| FR-20 | The raw data of the selected format can be saved to a file.                                                                        | Mandatory                           |
+| FR-21 | The whole snapshot can be saved as a report (JSON). The user can choose whether to include the data itself as Base64.              | Mandatory                           |
+| FR-22 | The contents of the hex dump and text views can be copied to the clipboard by user action.                                         | Recommended                         |
+| FR-23 | A command line mode (`--report <path>`) writes the report without showing the GUI and returns success or failure as the exit code. | Mandatory (used by automated tests) |
 
-| ID | 区分 | 要件 |
-| --- | --- | --- |
-| NFR-01 | 性能 | 一般的な内容（合計 10 MiB 以下）の取得から表示までを 1 秒以内に完了する。 |
-| NFR-02 | 性能 | クリップボードの読み取りは UI スレッドを長時間ブロックしない（Windows ではバックグラウンドで行う）。 |
-| NFR-03 | 性能 | 変更検知の遅延は 1 秒以内。監視処理の CPU 負荷は無視できる程度とする。 |
-| NFR-04 | 信頼性 | 不正・壊れたデータ（ヘッダ不整合、範囲外オフセット等）でもアプリは異常終了しない。解析失敗はその形式のエラーとして表示する。 |
-| NFR-05 | 安全性 | 利用者の明示的な操作（FR-22）以外でクリップボードへ書き込まない。 |
-| NFR-06 | 安全性 | ネットワーク通信を一切行わない。利用者の明示的な操作以外でクリップボード内容をファイルに保存しない。 |
-| NFR-07 | 国際化 | UI は英語と日本語を持ち、OS の UI 言語で切り替える（日本語以外は英語）。 |
-| NFR-08 | 環境 | Windows 10 / 11（x64、arm64）。.NET 10 を使用する。配布は自己完結型（ランタイム同梱）の単一実行ファイルを基本とする。 |
-| NFR-09 | 保守性 | OS 非依存の処理（モデル、解析、整形）と OS 依存の読み取り処理、GUI を別アセンブリに分離する。 |
-| NFR-10 | テスト | OS 非依存部分は単体テストで網羅する。Windows 読み取りは実クリップボードを使う結合テストを用意する。GUI はヘッドレステストで主要画面を検証する。 |
-| NFR-11 | 自動化 | ビルド・テスト・発行をスクリプト 1 本で実行できる。GitHub Actions で push / PR ごとに Windows と Linux でビルドとテストを実行する。 |
-| NFR-12 | OSS | LICENSE（MIT）、README（英語・日本語）、第三者ライブラリの一覧を用意する。 |
+## 6. Non-functional requirements
 
-## 7. 対象外
+| ID     | Category             | Requirement                                                                                                                                                                     |
+| ------ | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| NFR-01 | Performance          | For typical contents (10 MiB or less in total), reading and displaying completes within 1 second.                                                                               |
+| NFR-02 | Performance          | Reading the clipboard does not block the UI thread for long (on Windows it runs in the background).                                                                             |
+| NFR-03 | Performance          | Changes are detected within 1 second. The CPU load of monitoring is negligible.                                                                                                 |
+| NFR-04 | Reliability          | The application does not crash on invalid or corrupted data (inconsistent headers, out-of-range offsets, etc.). An analysis failure is shown as an error of that format.        |
+| NFR-05 | Safety               | The application does not write to the clipboard except by explicit user action (FR-22).                                                                                         |
+| NFR-06 | Safety               | The application never uses the network, and never saves clipboard contents to a file except by explicit user action.                                                            |
+| NFR-07 | Internationalization | The UI is available in English and Japanese and follows the OS UI language (English for languages other than Japanese).                                                         |
+| NFR-08 | Environment          | Windows 10 / 11 (x64, arm64), using .NET 10. Distributed primarily as a self-contained (runtime included) single executable.                                                    |
+| NFR-09 | Maintainability      | Platform-independent processing (model, analysis, formatting), platform-dependent reading and the GUI are in separate assemblies.                                               |
+| NFR-10 | Testing              | The platform-independent part is covered by unit tests. Windows reading has integration tests that use the real clipboard. The main window is verified with headless GUI tests. |
+| NFR-11 | Automation           | Build, test and publish can be run with one script. GitHub Actions builds and tests on Windows and Linux for every push and pull request.                                       |
+| NFR-12 | Open source          | Provide a LICENSE (MIT), a README (English and Japanese) and a list of third-party libraries.                                                                                   |
 
-- クリップボード履歴の保存
-- クリップボード上のデータの編集・書き換え（FR-22 のコピー操作は、表示内容を新しいテキストとして置く操作であり、対象外に含まない）
-- ドラッグ＆ドロップのデータ調査
-- フェーズ 2 の範囲（macOS / Linux のネイティブ詳細読み取り）
+## 7. Out of scope
+
+- Keeping a clipboard history
+- Editing or rewriting data on the clipboard (the copy action of FR-22 places the displayed contents as new text and is not excluded)
+- Inspecting drag-and-drop data
+- The phase 2 scope (native detailed readers for macOS / Linux)

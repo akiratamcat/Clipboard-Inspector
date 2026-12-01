@@ -45,7 +45,7 @@ ClipboardInspector --help
 
 必要なもの：[.NET SDK 10](https://dotnet.microsoft.com/download)
 
-ビルド・テストの詳しい手順（オプション、テストの絞り込み、出力先、CI、リリース手順）は [開発ガイド](docs/development.md) を参照してください。
+ビルド・テストの詳しい手順（オプション、テストの絞り込み、出力先、CI、リリース手順）は [開発ガイド](docs/development.ja.md) を参照してください。
 
 ```powershell
 ./scripts/build.ps1                                  # 復元・ビルド・テスト（Release）
@@ -59,11 +59,11 @@ Linux / macOS では `./scripts/build.sh`（`--publish linux-x64`）。
 
 ### テスト
 
-| プロジェクト | 内容 |
-| --- | --- |
-| `ClipboardInspector.Core.Tests` | 解析器、テキスト・16 進整形、レポート、CLI、壊れたデータへの耐性の単体テスト |
+| プロジェクト                                | 内容                                                                            |
+| ------------------------------------------- | ------------------------------------------------------------------------------- |
+| `ClipboardInspector.Core.Tests`             | 解析器、テキスト・16 進整形、レポート、CLI、壊れたデータへの耐性の単体テスト    |
 | `ClipboardInspector.Platform.Windows.Tests` | 実際の Windows クリップボードを使う結合テスト（テスト前に退避し、終了後に復元） |
-| `ClipboardInspector.App.Tests` | ViewModel のテストとヘッドレス UI テスト（Avalonia.Headless） |
+| `ClipboardInspector.App.Tests`              | ViewModel のテストとヘッドレス UI テスト（Avalonia.Headless）                   |
 
 テストプロセスがクリップボードを開けない状況（画面ロック中、切断されたリモートデスクトップ、制限付きサンドボックス等）では、Windows 結合テストはスキップされます。
 `CLIPBOARD_TESTS_REQUIRED=1`（または `build.ps1 -RequireClipboard`）を指定すると、スキップせず失敗にします。
@@ -71,7 +71,7 @@ Linux / macOS では `./scripts/build.sh`（`--publish linux-x64`）。
 ## フォルダ構成
 
 ```text
-docs/        要件書・設計書・レビュー記録・テスト報告
+docs/        要件書・設計書・レビュー記録・テスト報告・開发ガイド（英語版と日本語版）
 src/         ClipboardInspector.Core / .Platform.Windows / .App
 tests/       テストプロジェクト
 scripts/     ビルドスクリプト
@@ -80,4 +80,4 @@ scripts/     ビルドスクリプト
 
 ## ライセンス
 
-[MIT](LICENSE)。第三者コンポーネントは [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) を参照してください。
+[MIT](LICENSE)。第三者コンポーネントは [THIRD-PARTY-NOTICES.ja.md](THIRD-PARTY-NOTICES.ja.md) を参照してください。

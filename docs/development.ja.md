@@ -1,0 +1,239 @@
+# 開発ガイド
+
+Clipboard Inspector をビルドし、自動テストを実行するための手順です。
+利用者向けの概要は [README.ja.md](../README.ja.md)、設計の詳細は [design.ja.md](design/design.ja.md) を参照してください。
+
+[English](development.md)
+
+## 1. 必要なもの
+
+| 必要なもの                                           | 備考                                                                                            |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| [.NET SDK 10](https://dotnet.microsoft.com/download) | `dotnet --version` で 10.0.x と表示されること                                                   |
+| PowerShell                                           | Windows では `scripts/build.ps1` を使う（Windows PowerShell 5.1 / PowerShell 7 のどちらでも可） |
+| bash                                                 | Linux / macOS では `scripts/build.sh` を使う                                                    |
+| Git                                                  |                                                                                                 |
+
+IDE は任意です（Visual Studio、VS Code + C# Dev Kit、JetBrains Rider など）。
+ソリューションファイルは `ClipboardInspector.slnx` です。
+
+## 2. フォルダ構成
+
+```text
+src/
+  ClipboardInspector.Core/              OS に依存しない部分（データモデル、解析器、レポート、CLI）
+  ClipboardInspector.Platform.Windows/  Windows のクリップボード読み取り（Win32 API）
+  ClipboardInspector.App/               GUI（Avalonia）とエントリポイント
+tests/
+  ClipboardInspector.Core.Tests/              単体テスト
+  ClipboardInspector.Platform.Windows.Tests/  Windows の結合テスト（実際のクリップボードを使う）
+  ClipboardInspector.App.Tests/               ViewModel とヘッドレス UI のテスト
+scripts/        ビルドスクリプト
+artifacts/      ビルドスクリプトの出力先（Git の管理対象外）
+docs/           要件書・設計書・レビュー記録・テスト報告・本書
+```
+
+パッケージのバージョンは `Directory.Packages.props` で一括管理しています。
+共通設定は `Directory.Build.props` にあり、警告はすべてエラー扱い（`TreatWarningsAsErrors`）です。
+
+ドキュメントはすべて英語版（`*.md`）と日本語版（`*.ja.md`）の両方があります。片方を変えたら、もう片方も更新してください。
+
+## 3. ビルド
+
+### 3.1 スクリプトでビルドする（推奨）
+
+リポジトリのルートで実行します。パッケージの復元、ビルド、自動テストまでを順に行います。
+
+```powershell
+# Windows
+./scripts/build.ps1
+```
+
+```bash
+# Linux / macOS
+./scripts/build.sh
+```
+
+`build.ps1` のオプション：
+
+| オプション                      | 内容                                                                                                              | 既定値           |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ---------------- |
+| `-Configuration Debug\|Release` | ビルド構成                                                                                                        | `Release`        |
+| `-SkipTests`                    | 自動テストを実行しない                                                                                            | （実行する）     |
+| `-Coverage`                     | コードカバレッジを集める                                                                                          | （集めない）     |
+| `-RequireClipboard`             | クリップボードを開けないとき、Windows 結合テストをスキップせず失敗にする（[4.4](#44-windows-結合テストの注意点)） | （スキップする） |
+| `-Publish`                      | 配布用の実行ファイルを作る（[3.3](#33-配布用の実行ファイルを作る)）                                               | （作らない）     |
+| `-Runtime <RID>[,<RID>...]`     | `-Publish` の対象。複数指定可（例：`-Runtime win-x64,win-arm64`）                                                 | `win-x64`        |
+
+`build.sh` のオプション：
+
+| オプション                       | 内容                                                       | 既定値       |
+| -------------------------------- | ---------------------------------------------------------- | ------------ |
+| `--configuration Debug\|Release` | ビルド構成。環境変数 `CONFIGURATION` でも指定可            | `Release`    |
+| `--skip-tests`                   | 自動テストを実行しない                                     | （実行する） |
+| `--coverage`                     | コードカバレッジを集める                                   | （集めない） |
+| `--publish <RID>`                | 配布用の実行ファイルを作る（例：`linux-x64`、`osx-arm64`） | （作らない） |
+
+`build.sh` に `-RequireClipboard` に当たるオプションはありません。Windows 結合テストは Linux / macOS では常にスキップされるためです。
+`Permission denied` と表示される場合は、`bash scripts/build.sh` のように bash から実行してください。
+
+### 3.2 dotnet コマンドで直接ビルドする
+
+```bash
+dotnet build ClipboardInspector.slnx                 # Debug 構成
+dotnet build ClipboardInspector.slnx -c Release      # Release 構成
+```
+
+### 3.3 配布用の実行ファイルを作る
+
+.NET のインストールが不要な、単一ファイルの実行ファイルを作ります。
+
+```powershell
+./scripts/build.ps1 -Publish -Runtime win-x64              # Windows x64
+./scripts/build.ps1 -Publish -Runtime win-x64,win-arm64    # x64 と Arm64
+./scripts/build.ps1 -SkipTests -Publish -Runtime win-x64   # テストを省いて作る
+```
+
+出力先は `artifacts/publish/<RID>/` です（Windows では `ClipboardInspector.exe`）。
+
+### 3.4 ソースから実行する
+
+```bash
+dotnet run --project src/ClipboardInspector.App
+dotnet run --project src/ClipboardInspector.App -- --report -    # CLI モード（JSON を標準出力へ）
+```
+
+`--` より後ろはアプリへの引数です。CLI の使い方は README の「コマンドライン」を参照してください。
+
+### 3.5 アプリのアイコン
+
+アイコンはスクリプト `scripts/icon/generate-icon.cs` で描いて生成しています（描画には SkiaSharp を使用）。
+デザインを変えるときはスクリプトを編集し、次を実行してから生成されたファイルをコミットしてください。
+
+```bash
+dotnet run scripts/icon/generate-icon.cs
+```
+
+| 生成されるファイル                              | 用途                                                                                                                         |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `src/ClipboardInspector.App/Assets/app.ico`     | Windows の実行ファイルに埋め込むアイコン（`ApplicationIcon`）と、ウィンドウのアイコン（全 OS）。16〜256 ピクセルの 10 サイズ |
+| `src/ClipboardInspector.App/Assets/app-512.png` | README 用。将来の macOS（.icns）・Linux（.desktop）のパッケージ作成にも使う                                                  |
+
+24 ピクセル以下では、細部を省いた簡略版を描きます。
+
+## 4. 自動テスト
+
+### 4.1 テストプロジェクト
+
+| プロジェクト                                | 種類     | 内容                                                                 | 動く OS                              |
+| ------------------------------------------- | -------- | -------------------------------------------------------------------- | ------------------------------------ |
+| `ClipboardInspector.Core.Tests`             | 単体     | 解析器、文字コード、16 進表示、レポート、CLI、壊れたデータへの耐性   | すべて                               |
+| `ClipboardInspector.Platform.Windows.Tests` | 結合     | 実際の Windows クリップボードに書き込んで読み取る                    | Windows のみ（他の OS ではスキップ） |
+| `ClipboardInspector.App.Tests`              | 単体・UI | ViewModel、画面のヘッドレス描画（Avalonia.Headless）、英日の表示切替 | すべて                               |
+
+### 4.2 スクリプトで実行する（推奨）
+
+```powershell
+./scripts/build.ps1                     # ビルドしてから全テストを実行
+./scripts/build.ps1 -Coverage           # カバレッジも集める
+./scripts/build.ps1 -RequireClipboard   # Windows 結合テストのスキップを許さない
+```
+
+```bash
+./scripts/build.sh                      # Linux / macOS：ビルドしてから全テストを実行
+./scripts/build.sh --coverage           # カバレッジも集める
+```
+
+結合テストまで確実に確かめたいときは `-RequireClipboard` を付けてください。
+付けないと、クリップボードを開けない環境では結合テストが「スキップ」になり、全体は成功と表示されます。
+
+### 4.3 dotnet test で直接実行する
+
+```bash
+# すべて
+dotnet test ClipboardInspector.slnx
+
+# プロジェクトを指定
+dotnet test tests/ClipboardInspector.Core.Tests
+
+# テストクラスやテスト名で絞り込む（部分一致）
+dotnet test tests/ClipboardInspector.Core.Tests --filter "FullyQualifiedName~AnalyzerTests"
+dotnet test tests/ClipboardInspector.Core.Tests --filter "FullyQualifiedName~Html"
+
+# 詳しいログ（スキップ理由も表示される）
+dotnet test ClipboardInspector.slnx --logger "console;verbosity=normal"
+```
+
+`-RequireClipboard` と同じ効果は、環境変数で指定できます。
+
+```powershell
+# PowerShell
+$env:CLIPBOARD_TESTS_REQUIRED = '1'
+dotnet test tests/ClipboardInspector.Platform.Windows.Tests
+```
+
+```bash
+# bash
+CLIPBOARD_TESTS_REQUIRED=1 dotnet test tests/ClipboardInspector.Platform.Windows.Tests
+```
+
+### 4.4 Windows 結合テストの注意点
+
+- **テスト中はクリップボードの中身が書き換わります。** テスト前の中身は退避して、終了後に戻します。ただし戻せるのはテキストなどのバイト列の形式だけで、ビットマップなどの GDI 形式は戻りません。大事な画像などがクリップボードにあるときは、先に貼り付けて保存しておいてください。
+- テスト中にクリップボードを使う操作（コピーなど）をすると、テストが失敗することがあります。
+- 次のような状況ではクリップボードを開けないため、結合テストはスキップされます。
+  - 画面がロックされている（Win+L）
+  - リモートデスクトップが切断されている
+  - サービスや制限付きのサンドボックスから実行している
+- スキップの理由（Win32 のエラー番号）は、詳しいログ（[4.3](#43-dotnet-test-で直接実行する)）で確認できます。
+
+### 4.5 テスト結果とカバレッジの出力先
+
+| 出力                                     | 場所                                                                                                                            |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| テスト結果（TRX 形式）                   | `artifacts/TestResults/*.trx`（スクリプトで実行した場合）                                                                       |
+| カバレッジ（Cobertura 形式）             | `artifacts/TestResults/<GUID>/coverage.cobertura.xml`（`-Coverage` / `--coverage` を付けた場合。テストプロジェクトごとに 1 つ） |
+| ヘッドレス UI テストのスクリーンショット | `tests/ClipboardInspector.App.Tests/bin/<構成>/net10.0/screenshots/*.png`                                                       |
+
+カバレッジを HTML で見たい場合は、ReportGenerator などのツールを使ってください（本リポジトリには含めていません）。
+
+```bash
+dotnet tool install -g dotnet-reportgenerator-globaltool
+reportgenerator -reports:"artifacts/TestResults/*/coverage.cobertura.xml" -targetdir:artifacts/coverage-report
+```
+
+## 5. CI（GitHub Actions）
+
+`.github/workflows/ci.yml` で、`main` への push とプルリクエストのたびに次を実行します。手動でも実行できます（Actions 画面の「Run workflow」）。
+
+| ジョブ            | 内容                                                                                                                             |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `build-test`      | Windows / Linux / macOS の 3 つで、ビルドと全テストを実行（カバレッジ付き）。テスト結果は `test-results-<OS>` として保存         |
+| `publish-windows` | `build-test` がすべて成功したら、Windows 版（`win-x64`、`win-arm64`）の実行ファイルを作り、`ClipboardInspector-<RID>` として保存 |
+
+保存したファイルは、各実行のページ下部の「Artifacts」からダウンロードできます。
+
+CI の Windows 環境でもクリップボードを開けない場合があります。そのときは結合テストがスキップされるので、結合テストの結果は手元で確認してください。
+
+## 6. リリース手順
+
+1. `Directory.Build.props` の `<Version>` を上げてコミットし、push する。
+2. CI が全ジョブ成功したことを確認する。
+3. その実行の Artifacts から `ClipboardInspector-win-x64` と `ClipboardInspector-win-arm64` をダウンロードする。
+4. それぞれに `LICENSE` と `THIRD-PARTY-NOTICES.md` を加えて、`ClipboardInspector-<版>-<RID>.zip` にまとめる。
+5. GitHub でタグ `v<版>` を付けたリリースを作り、zip を添付する。
+
+```powershell
+gh release create v0.2.0 --target <コミット> --title "Clipboard Inspector 0.2.0" --notes-file notes.md `
+    ClipboardInspector-0.2.0-win-x64.zip ClipboardInspector-0.2.0-win-arm64.zip
+```
+
+JSON レポートの形式を変えたときは、`ReportBuilder.SchemaVersion` を上げ、設計書 8 章の版の表に追記してください。
+
+## 7. コーディングの決まり
+
+- 書式は `.editorconfig` に従います。
+- 警告はエラー扱いです。警告を抑止するときは、範囲を最小にして理由をコメントに書いてください。
+- OS 固有の名前の付け方は、設計書 13.4「命名方針」に従います。
+- ドキュメントを変えたら、英語版と日本語版の両方を更新してください。
+- 変更したら、`./scripts/build.ps1 -RequireClipboard` で全テストが通ることを確認してください。
