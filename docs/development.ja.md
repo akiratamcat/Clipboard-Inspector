@@ -206,6 +206,8 @@ reportgenerator -reports:"artifacts/TestResults/*/coverage.cobertura.xml" -targe
 
 `.github/workflows/ci.yml` で、`main` への push とプルリクエストのたびに次を実行します。手動でも実行できます（Actions 画面の「Run workflow」）。
 
+ドキュメント（`*.md`、`docs/` 配下、`LICENSE`）だけの変更では CI は動きません。それ以外のファイルも変更していれば動きます。
+
 | ジョブ            | 内容                                                                                                                             |
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | `build-test`      | Windows / Linux / macOS の 3 つで、ビルドと全テストを実行（カバレッジ付き）。テスト結果は `test-results-<OS>` として保存         |

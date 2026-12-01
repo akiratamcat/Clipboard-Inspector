@@ -305,7 +305,7 @@ DibAnalyzer の BMP 化：`bfOffBits = 14 + biSize + マスク（BI_BITFIELDS �
 - `Directory.Build.props`：`Nullable=enable`、`ImplicitUsings=enable`、`TreatWarningsAsErrors=true`、`Version=0.1.0`、著作権表記。
 - `Directory.Packages.props`：中央パッケージ管理。
 - `scripts/build.ps1`（Windows）/`scripts/build.sh`（Linux/macOS）：restore → build → test（任意でカバレッジ収集）→ 任意で publish（`win-x64`/`win-arm64`、自己完結・単一ファイル）。
-- GitHub Actions `ci.yml`：push / PR で windows-latest、ubuntu-latest、macos-latest の 3 つでビルドとテスト。続けて Windows 版の実行ファイルを発行。
+- GitHub Actions `ci.yml`：push / PR で windows-latest、ubuntu-latest、macos-latest の 3 つでビルドとテスト。続けて Windows 版の実行ファイルを発行。ドキュメント（`*.md`、`docs/**`、`LICENSE`）だけの変更では動かない（`paths-ignore`）。
 - OSS 文書：`LICENSE`（MIT）、`README.md` / `README.ja.md`、`THIRD-PARTY-NOTICES.md` / `THIRD-PARTY-NOTICES.ja.md`（NFR-12）。
 
 結合テスト（Platform.Windows.Tests）は、実行プロセスがクリップボードを開けない環境（画面ロック中、制限付きジョブ、サービスセッション等）では理由付きでスキップする。環境変数 `CLIPBOARD_TESTS_REQUIRED=1`（`build.ps1 -RequireClipboard`）を指定すると、スキップせず失敗として扱う。

@@ -206,6 +206,8 @@ reportgenerator -reports:"artifacts/TestResults/*/coverage.cobertura.xml" -targe
 
 `.github/workflows/ci.yml` runs the following on every push to `main` and on every pull request. It can also be started manually ("Run workflow" on the Actions page).
 
+Changes that only touch documentation (`*.md`, files under `docs/`, `LICENSE`) do not run CI. If any other file is changed as well, CI runs.
+
 | Job               | Description                                                                                                                                |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | `build-test`      | Builds and runs all tests (with coverage) on Windows, Linux and macOS. Test results are saved as `test-results-<OS>`                       |

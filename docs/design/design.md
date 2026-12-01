@@ -305,7 +305,7 @@ Schema versions:
 - `Directory.Build.props`: `Nullable=enable`, `ImplicitUsings=enable`, `TreatWarningsAsErrors=true`, `Version=0.1.0`, copyright.
 - `Directory.Packages.props`: central package management.
 - `scripts/build.ps1` (Windows) / `scripts/build.sh` (Linux/macOS): restore → build → test (optionally with coverage) → optionally publish (`win-x64`/`win-arm64`, self-contained single file).
-- GitHub Actions `ci.yml`: on push / pull request, build and test on windows-latest, ubuntu-latest and macos-latest; then publish the Windows executables.
+- GitHub Actions `ci.yml`: on push / pull request, build and test on windows-latest, ubuntu-latest and macos-latest; then publish the Windows executables. Documentation-only changes (`*.md`, `docs/**`, `LICENSE`) do not run CI (`paths-ignore`).
 - Open-source documents: `LICENSE` (MIT), `README.md` / `README.ja.md`, `THIRD-PARTY-NOTICES.md` / `THIRD-PARTY-NOTICES.ja.md` (NFR-12).
 
 The integration tests (Platform.Windows.Tests) are skipped with a reason where the test process cannot open the clipboard (locked workstation, restricted job, service session, etc.). With the environment variable `CLIPBOARD_TESTS_REQUIRED=1` (`build.ps1 -RequireClipboard`), they are treated as failures instead of being skipped.
