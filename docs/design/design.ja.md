@@ -302,7 +302,7 @@ DibAnalyzer の BMP 化：`bfOffBits = 14 + biSize + マスク（BI_BITFIELDS �
 
 ## 11. ビルド・CI（D-20）
 
-- `Directory.Build.props`：`Nullable=enable`、`ImplicitUsings=enable`、`TreatWarningsAsErrors=true`、`Version=0.1.0`、著作権表記。
+- `Directory.Build.props`：`Nullable=enable`、`ImplicitUsings=enable`、`TreatWarningsAsErrors=true`、`Version=0.2.0`、著作権表記。
 - `Directory.Packages.props`：中央パッケージ管理。
 - `scripts/build.ps1`（Windows）/`scripts/build.sh`（Linux/macOS）：restore → build → test（任意でカバレッジ収集）→ 任意で publish（`win-x64`/`win-arm64`、自己完結・単一ファイル）。
 - GitHub Actions `ci.yml`：push / PR で windows-latest、ubuntu-latest、macos-latest の 3 つでビルドとテスト。続けて Windows 版の実行ファイルを発行。ドキュメント（`*.md`、`docs/**`、`LICENSE`）だけの変更では動かない（`paths-ignore`）。
