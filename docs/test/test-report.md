@@ -135,3 +135,25 @@ In the CI run for pull request #1 (commit `adee7d2`, [run 47053087668](https://g
 - The pasteboard was usable on the GitHub macOS runner, so the Mac integration tests ran in full instead of being skipped.
 - The Windows integration tests also ran in full on CI and passed.
 - The following `publish-windows` jobs (win-x64, win-arm64) also succeeded.
+
+## 7. Check of the macOS preview package for release 0.4.0 (CR-003)
+
+| Item        | Value                                                                                             |
+| ----------- | ------------------------------------------------------------------------------------------------- |
+| Target      | `ClipboardInspector-0.4.0-osx-arm64-preview.zip` made by the CI run for pull request #2 (commit `64e5812`, [run 47055589293](https://github.com/akiratamcat/Clipboard-Inspector/actions/runs/47055589293)) |
+| Date        | 2026-12-03                                                                                        |
+| Environment | macOS 27.2.1 (Apple silicon, arm64). Downloaded with `gh run download`                            |
+| Conclusion  | Passed. All CI jobs (`build-test` on 3 platforms, 2 `publish-windows`, `publish-macos`) also succeeded. |
+
+| Check                  | Result                                                                                             |
+| ---------------------- | -------------------------------------------------------------------------------------------------- |
+| Contents of the zip    | Only `ClipboardInspector`, `LICENSE` and `THIRD-PARTY-NOTICES.md` (no `._*` files)                |
+| Executable bit         | `-rwxr-xr-x` in the zip. The file ran as is after extracting with `ditto`                         |
+| Format and signature   | arm64 Mach-O. Ad-hoc signature (`Signature=adhoc`); `codesign --verify` passes                    |
+| Start                  | `--version` → `Clipboard Inspector 0.4.0`. `--report -` → JSON with `platform` "macOS" (exit code 0) |
+| SHA-256                | `8d7617e97062092d1c67d88ccdf365d1af000b7d2afb9a11953eaa4769b202c5`                                                                                            |
+
+### 7.1 Not yet checked
+
+- Gatekeeper behavior for a file downloaded with a browser (which gets the quarantine attribute), and the first-start steps in the README. Files fetched with `gh run download` get no quarantine attribute, so this was not checked here.
+- Visual check of the GUI.
