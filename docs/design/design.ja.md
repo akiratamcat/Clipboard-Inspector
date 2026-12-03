@@ -3,9 +3,9 @@
 | 項目    | 内容                  |
 | ------- | --------------------- |
 | 文書 ID | DES-001               |
-| 版      | 1.5                   |
+| 版      | 1.6                   |
 | 作成日  | 2026-11-30            |
-| 入力    | REQ-001 要件書 版 1.2 |
+| 入力    | REQ-001 要件書 版 1.3 |
 
 [English](design.md)
 
@@ -20,6 +20,7 @@
 | 1.3 | 2026-12-01 | 他 OS 対応に向けたシンボル名の見直し（`Win32FormatId`、`Win32ClipboardFormats`、`StorageKind`／`FormatKind` の値、`AccessRetry*`、`TryCreateNative`、`GetSequenceNumber`、`CfHtmlAnalyzer`、Windows 用解析器の名前空間、ANSI/OEM は Windows のみ）。レポートのスキーマを版 2 に。13.4「命名方針」を追加 |
 | 1.4 | 2026-12-01 | 英語版を追加。実装と食い違っていた記述を修正（フォルダ構成、Avalonia 読み取りの値、選択維持、CI の OS、クラス名）                                                                                                                                                                                       |
 | 1.5 | 2026-12-01 | 変更要求（要件 1.2、FR-15〜FR-18）を反映：スクロールバーを常に太く、折り返しの切り替え、タブごとのフォントサイズと表示倍率、About ダイアログ（7.3、7.4）。レビュー：docs/reviews/change-review-001.ja.md                                                                                                |
+| 1.6 | 2026-12-03 | macOS のネイティブ読み取り（要件 1.3、フェーズ 2a）：`Platform.MacOS` と `AppKitClipboardReader`（4.4）を追加。2、4.3、7.1、9、10、11、13 章を更新。レビュー：docs/reviews/change-review-002.ja.md |
 
 ## 1. 技術選定
 
@@ -40,7 +41,9 @@
 ```text
 ClipboardInspector.App  (Avalonia GUI + CLI, WinExe, アセンブリ名 ClipboardInspector)
    ├─> ClipboardInspector.Core              (OS 非依存：モデル・解析・整形・レポート・CLI 解析)
-   └─> ClipboardInspector.Platform.Windows  (Win32 API による読み取り)
+   ├─> ClipboardInspector.Platform.Windows  (Win32 API による読み取り)
+   │          └─> ClipboardInspector.Core
+   └─> ClipboardInspector.Platform.MacOS    (AppKit NSPasteboard による読み取り)
               └─> ClipboardInspector.Core
 ```
 
@@ -48,9 +51,10 @@ ClipboardInspector.App  (Avalonia GUI + CLI, WinExe, アセンブリ名 Clipboar
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | Core             | データモデル、読み取りの抽象（`IClipboardReader`）、Windows 形式表、文字コード処理、16 進整形、形式解析器、レポート生成、CLI 引数解析・実行 | `Model`, `Formats`, `Text`, `Analysis`, `Analysis.Analyzers`, `Analysis.Analyzers.Windows`, `Reporting`, `Cli` |
 | Platform.Windows | `Win32ClipboardReader`、P/Invoke 定義、所有者プロセス解決、コンソール接続                                                                   | `ClipboardInspector.Platform.Windows`                                                                          |
-| App              | 画面、ViewModel、ダイアログ、Avalonia API による他 OS 用読み取り、ローカライズ、エントリポイント                                            | `Views`, `ViewModels`, `Services`, `Localization`, `Converters`                                                |
+| Platform.MacOS   | `AppKitClipboardReader`、Objective-C ランタイムの P/Invoke 定義、`PasteboardTypes`（型の分類）                                              | `ClipboardInspector.Platform.MacOS`                                                                            |
+| App              | 画面、ViewModel、ダイアログ、Avalonia API による Linux 用読み取り、ローカライズ、エントリポイント                                            | `Views`, `ViewModels`, `Services`, `Localization`, `Converters`                                                |
 
-Platform.Windows は `net10.0`（`-windows` なし）で作り、`[SupportedOSPlatform("windows")]` を付ける。これにより Linux の CI でもソリューション全体をビルドできる。
+Platform.Windows と Platform.MacOS は `net10.0`（`-windows` などの OS 指定なし）で作り、それぞれ `[SupportedOSPlatform("windows")]`、`[SupportedOSPlatform("macos")]` を付ける。これにより、どの OS の CI でもソリューション全体をビルドできる。
 
 ### 2.1 フォルダ構成
 
@@ -145,10 +149,28 @@ class ClipboardAccessException : Exception  // クリップボードを開けな
 
 `GetSequenceNumber()` は `GetClipboardSequenceNumber()` を返す。
 
-### 4.3 AvaloniaClipboardReader（App、非 Windows 用・フェーズ 1 基本版）
+### 4.3 AvaloniaClipboardReader（App、Linux 用・フェーズ 1 基本版）
 
 - `IClipboard.GetFormatsAsync()` で形式名を列挙し、`GetDataAsync(name)` を取得。`byte[]` はそのまま、`string` は UTF-8 に変換して `Message` に「文字列として取得」と記す。それ以外の型は `Unreadable`。
 - UI スレッドで実行する（Avalonia の制約）。`Win32FormatId = null`、`Kind = Unclassified`、`Storage = Bytes`（読まない場合は `None`）、`SupportsChangeDetection = false`（自動更新は無効表示）。
+
+### 4.4 AppKitClipboardReader（Platform.MacOS、フェーズ 2a）
+
+AppKit の `NSPasteboard`（`generalPasteboard`）を読む。Objective-C ランタイムの `objc_msgSend` を `LibraryImport` で呼び、外部のバインディングライブラリは使わない。
+
+- `CaptureAsync` は `Task.Run` でスレッドプール上で実行する（NSPasteboard はどのスレッドからでも読める。NFR-02）。読み取りのたびに自動解放プール（`objc_autoreleasePoolPush` / `Pop`）を作る。
+- GUI では Avalonia が AppKit を読み込むが、CLI とテストでは読み込まれない。そのため最初に `NativeLibrary.TryLoad` で `AppKit.framework` を読み込む。読み込めないとき、または `generalPasteboard` が得られないときは `ClipboardAccessException`。
+- 手順：
+  1. `changeCount` を読む（前）。
+  2. `pasteboardItems` の各アイテムについて、`types` の順に `dataForType:` で読む。（アイテム, 型）の組 1 つが `ClipboardFormatEntry` 1 つになる。`Index` は通し番号。
+  3. `changeCount` を読む（後）。前と違えば、読み取りの間に他のアプリが書き換えたということなので、`AccessRetryInterval` 待ってから最初から読み直す（最大 `AccessRetryCount` 回。最後の回の結果はそのまま返す）（FR-05）。
+  4. スナップショットの `SequenceNumber` には「後」の `changeCount` を入れる。
+- 各項目：`Win32FormatId = null`、`Name` は型の識別子（UTI）、`Kind` は `PasteboardTypes.Classify` で決める（`public.*` → Standard、`dyn.*` と空文字 → Unclassified、それ以外 → Registered）。`Storage = Bytes`。
+- アイテムが複数あるときは、`Message` に「Pasteboard item 2 of 3.」の形でアイテムの位置を書く（切り詰めの説明があれば、その後ろに続ける）。選択維持（D-13）は `Name` で探すので、同じ型が複数のアイテムにあるときは最初のものが選ばれる。
+- `dataForType:` が nil を返したとき（書き込んだアプリが遅延データを用意できない等）は、`Storage = None`、`Error`「The pasteboard returned no data for this type.」とする。上限を超える分は読まず、`Truncated` とする（FR-07）。
+- `Owner` は常に null（macOS は書き込んだアプリを知らせない）。安全に読めない形式はないので、`Unreadable` は使わない。
+- `GetSequenceNumber()` は `changeCount` を返す（AppKit がなければ null）。`SupportsChangeDetection = true` なので、GUI の自動更新（7.1、300 ms ごと）がそのまま使える。
+- 型の分類とアイテムの注記は、OS に依存しない静的クラス `PasteboardTypes` に置き、どの OS でも単体テストできるようにする。
 
 ## 5. 解析（Core/Analysis）
 
@@ -245,7 +267,7 @@ DibAnalyzer の BMP 化：`bfOffBits = 14 + biSize + マスク（BI_BITFIELDS �
 - `FormatEntryViewModel`：表示用文字列と、解析結果・16 進・テキストの遅延計算（キャッシュ）。
 - 変更監視（View 側）：`DispatcherTimer` 300 ms で `CheckForChangesAsync()` を呼ぶ（NFR-03）。`IsAutoRefresh` が偽、または非対応なら何もしない。
 - `IUserInteraction`：`PickSaveFileAsync(title, suggestedName, fileTypeName, extension)` → `SaveTarget?`（書き込みストリームと表示名）、`SetClipboardTextAsync(text)`、`ShowAboutAsync(AboutInfo)`。実装は `AvaloniaUserInteraction`（`TopLevel.StorageProvider` / `Clipboard`）。
-- `ClipboardReaderFactory`：OS に応じて読み取りクラスを選ぶ唯一の場所。`TryCreateNative()`（CLI 用、Windows は `Win32ClipboardReader`、他 OS は現状 null）と `Create(TopLevel)`（GUI 用、ネイティブ読み取りがなければ `AvaloniaClipboardReader`）。
+- `ClipboardReaderFactory`：OS に応じて読み取りクラスを選ぶ唯一の場所。`TryCreateNative()`（CLI 用、Windows は `Win32ClipboardReader`、macOS は `AppKitClipboardReader`、Linux は現状 null）と `Create(TopLevel)`（GUI 用、ネイティブ読み取りがなければ `AvaloniaClipboardReader`）。
 - `BytesToBitmapConverter`：`byte[]` → `Bitmap`。失敗時は null。
 
 ### 7.2 ローカライズ（D-15）
@@ -311,7 +333,7 @@ DibAnalyzer の BMP 化：`bfOffBits = 14 + biSize + マスク（BI_BITFIELDS �
 - 引数：`--report <path>`、`--include-data`、`--help`/`-h`、`--version`。引数なしは GUI 起動。
 - `CommandLineParser.Parse(args)` → `CommandLineOptions`（Mode = Gui / Report / Help / Version / Error）。
 - `CliRunner.RunAsync(options, reader, analyzers, output)` → 終了コード。0 成功、1 取得・書き込み失敗、2 引数誤り・非対応 OS。
-- 非 Windows の CLI レポートは 2 を返す（Avalonia 読み取りは GUI 前提のため）。
+- Linux の CLI レポートは 2 を返す（Avalonia 読み取りは GUI 前提のため）。Windows と macOS はネイティブ読み取りで出力する。
 - Windows では `AttachConsole(ATTACH_PARENT_PROCESS)` で親コンソールへ出力する（WinExe のため）。
 
 ## 10. テスト
@@ -321,17 +343,18 @@ DibAnalyzer の BMP 化：`bfOffBits = 14 + biSize + マスク（BI_BITFIELDS �
 | Core.Tests             | 単体     | HexDumpFormatter、TextDecoder、Win32ClipboardFormats・分類、各解析器（正常・異常）、AnalyzerRegistry、ReportBuilder（JSON 往復）、CommandLineParser、CliRunner（偽の reader）                                                                                                                                                                                                                                                                                                                                                               |
 | Core.Tests             | 頑健性   | 固定シード乱数・切り詰めデータを全解析器に与え、例外が出ないこと（D-19）                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | Platform.Windows.Tests | 結合     | 実クリップボードにテキスト・登録形式・HDROP・DIB・プライベート形式を置いて読み取り、シーケンス番号・所有者・ロック時の例外を確認。退避・復元フィクスチャ、`WindowsFact`、直列実行（D-18）。10 MiB の登録形式の取得が 1 秒以内であること（NFR-01）                                                                                                                                                                                                                                                                                           |
-| App.Tests              | 単体・UI | ViewModel（偽 reader・偽 IUserInteraction：更新、選択維持、エラー保持、重複防止、保存、About コマンドと表示内容、折り返しと文字サイズの既定値・独立性、表示倍率からのプレビューのサイズ）、ヘッドレスで MainWindow 表示・選択・タブ内容、2 つの領域の折り返しの切り替え、各タブの文字サイズの選択が部品に反映されること、表示倍率が画像のサイズに反映されること、16 進表示が折り返さないこと、すべての ScrollBar で `AllowAutoHide` が false かつ `IsExpanded` が true、About ダイアログの内容とリンク先、F1 の割り当て、Strings の英日切替 |
+| Platform.MacOS.Tests   | 結合     | 実ペーストボードに UTF-8 テキスト・アプリ定義の型・複数の型・複数のアイテム・PNG を書いて読み取り、内容・種別・順序・アイテムの注記・解析結果を確認。`changeCount` がシーケンス番号になること、空のペーストボード、切り詰め、CLI レポート（JSON）。全アイテム・全型の退避・復元フィクスチャ、`MacFact`、直列実行。10 MiB の取得が 1 秒以内であること（NFR-01）。型の分類（`PasteboardTypes`）はどの OS でも動く単体テスト |
+| App.Tests              | 単体・UI | ViewModel（偽 reader・偽 IUserInteraction：更新、選択維持、エラー保持、重複防止、保存、About コマンドと表示内容、折り返しと文字サイズの既定値・独立性、表示倍率からのプレビューのサイズ）、ヘッドレスで MainWindow 表示・選択・タブ内容、2 つの領域の折り返しの切り替え、各タブの文字サイズの選択が部品に反映されること、表示倍率が画像のサイズに反映されること、16 進表示が折り返さないこと、すべての ScrollBar で `AllowAutoHide` が false かつ `IsExpanded` が true、About ダイアログの内容とリンク先、F1 の割り当て、Strings の英日切替、`ClipboardReaderFactory.TryCreateNative()` が OS に合った読み取りクラスを返すこと |
 
 ## 11. ビルド・CI（D-20）
 
 - `Directory.Build.props`：`Nullable=enable`、`ImplicitUsings=enable`、`TreatWarningsAsErrors=true`、`Version=0.3.0`、著作権表記。
 - `Directory.Packages.props`：中央パッケージ管理。
-- `scripts/build.ps1`（Windows）/`scripts/build.sh`（Linux/macOS）：restore → build → test（任意でカバレッジ収集）→ 任意で publish（`win-x64`/`win-arm64`、自己完結・単一ファイル）。
+- `scripts/build.ps1`（Windows）/`scripts/build.sh`（Linux/macOS）：restore → build → test（任意でカバレッジ収集）→ 任意で publish（`win-x64`/`win-arm64`、`build.sh` は `osx-arm64` / `linux-x64` 等。自己完結・単一ファイル）。
 - GitHub Actions `ci.yml`：push / PR で windows-latest、ubuntu-latest、macos-latest の 3 つでビルドとテスト。続けて Windows 版の実行ファイルを発行。ドキュメント（`*.md`、`docs/**`、`LICENSE`）だけの変更では動かない（`paths-ignore`）。
 - OSS 文書：`LICENSE`（MIT）、`README.md` / `README.ja.md`、`THIRD-PARTY-NOTICES.md` / `THIRD-PARTY-NOTICES.ja.md`（NFR-12）。
 
-結合テスト（Platform.Windows.Tests）は、実行プロセスがクリップボードを開けない環境（画面ロック中、制限付きジョブ、サービスセッション等）では理由付きでスキップする。環境変数 `CLIPBOARD_TESTS_REQUIRED=1`（`build.ps1 -RequireClipboard`）を指定すると、スキップせず失敗として扱う。
+結合テスト（Platform.Windows.Tests、Platform.MacOS.Tests）は、対象の OS でないときと、実行プロセスがクリップボードを使えない環境（Windows：画面ロック中、制限付きジョブ、サービスセッション等。macOS：AppKit を読み込めない等）では理由付きでスキップする。環境変数 `CLIPBOARD_TESTS_REQUIRED=1`（`build.ps1 -RequireClipboard`、`build.sh --require-clipboard`）を指定すると、クリップボードを使えないときにスキップせず失敗として扱う（対象外の OS では常にスキップ）。
 
 ## 12. 要件との対応
 
@@ -341,13 +364,15 @@ docs/reviews/consistency-check.ja.md を参照。
 
 最終的に macOS 版・Linux 版も Windows 版と同等の詳細さで提供する。そのため、フェーズ 1 から次の点を守る。
 
+macOS は版 1.6 でフェーズ 2a として実装した（4.4）。13.2 の macOS 列は、実装の元になった案として残す。残りは Linux のネイティブ読み取りと、macOS の配布形式（13.3）。
+
 ### 13.1 構成
 
 ```text
 ClipboardInspector.App
    ├─> ClipboardInspector.Core                 （変更不要：OS 非依存）
    ├─> ClipboardInspector.Platform.Windows     （実装済み）
-   ├─> ClipboardInspector.Platform.MacOS       （フェーズ 2 で追加）
+   ├─> ClipboardInspector.Platform.MacOS       （実装済み、4.4）
    └─> ClipboardInspector.Platform.Linux       （フェーズ 2 で追加）
 ```
 

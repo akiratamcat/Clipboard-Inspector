@@ -8,19 +8,21 @@
 
 [English](consistency-check.md)
 
+追記（2026-12-03、変更レビュー CR-002）：要件書 1.3・設計書 1.6 の macOS ネイティブ読み取り（設計 4.4）を、1 章の対応表に反映した。新たな不整合はない。
+
 ## 1. 要件 → 設計 対応表
 
 | 要件                                 | 設計                                                                                         | テスト                       | 判定                                                                            |
 | ------------------------------------ | -------------------------------------------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------- |
 | C-01 C# / Avalonia                   | 1 章                                                                                         | ―                            | OK                                                                              |
-| C-02 多 OS・フェーズ                 | 2 章、4.2、4.3                                                                               | CI（Windows / Linux ビルド） | OK                                                                              |
+| C-02 多 OS・フェーズ                 | 2 章、4.2、4.3、4.4                                                                          | CI（Windows / Linux / macOS ビルド） | OK                                                                              |
 | C-03 MIT                             | 1 章（依存ライセンス）                                                                       | ―                            | OK                                                                              |
 | C-04 自動化                          | 10、11 章                                                                                    | ―                            | OK                                                                              |
-| FR-01 形式一覧                       | 3 章、4.2、7 章                                                                              | Win 結合、UI                 | OK                                                                              |
-| FR-02 スナップショット情報           | 3 章、4.2 手順 4・6、7 章                                                                    | Win 結合、VM                 | OK                                                                              |
+| FR-01 形式一覧                       | 3 章、4.2、4.4、7 章                                                                              | Win・Mac 結合、UI                 | OK                                                                              |
+| FR-02 スナップショット情報           | 3 章、4.2 手順 4・6、4.4 手順 4、7 章                                                                    | Win・Mac 結合、VM                 | OK                                                                              |
 | FR-03 手動更新                       | 7.1 `RefreshCommand`、F5                                                                     | VM                           | OK                                                                              |
 | FR-04 自動更新・選択維持             | 7.1 `CheckForChangesAsync`、`ChangeMonitor`、選択維持                                        | VM                           | **不整合 I-01** → 解消                                                          |
-| FR-05 ロック時再試行                 | 4.1 `CaptureOptions`、4.2 手順 1、7.1 失敗時                                                 | Win 結合、VM                 | OK                                                                              |
+| FR-05 ロック時再試行                 | 4.1 `CaptureOptions`、4.2 手順 1、4.4 手順 3、7.1 失敗時                                                 | Win・Mac 結合、VM                 | OK                                                                              |
 | FR-06 読み取り不可形式               | 4.2 表                                                                                       | Win 結合                     | OK                                                                              |
 | FR-07 読み取り上限                   | 3 章、4.1                                                                                    | Win 結合                     | OK                                                                              |
 | FR-10 16 進表示                      | 6 章 `HexDumpFormatter`                                                                      | 単体                         | OK                                                                              |
@@ -35,9 +37,9 @@
 | FR-20 データ保存                     | 7.1 `SaveFormatDataCommand`                                                                  | VM                           | OK                                                                              |
 | FR-21 レポート保存                   | 8 章、7.1 `SaveReportCommand`                                                                | 単体、VM                     | OK                                                                              |
 | FR-22 コピー                         | 7.1 `CopyHexCommand` / `CopyTextCommand`                                                     | VM                           | OK                                                                              |
-| FR-23 CLI                            | 9 章                                                                                         | 単体                         | **不整合 I-02** → 解消                                                          |
+| FR-23 CLI                            | 9 章、7.1 `ClipboardReaderFactory`                                                                                         | 単体、Mac 結合                         | **不整合 I-02** → 解消                                                          |
 | NFR-01 1 秒以内                      | 4.2（バックグラウンド読み取り）                                                              | ―                            | **不整合 I-03** → 解消                                                          |
-| NFR-02 UI 非ブロック                 | 4.2 `Task.Run`                                                                               | ―                            | OK                                                                              |
+| NFR-02 UI 非ブロック                 | 4.2・4.4 `Task.Run`                                                                               | ―                            | OK                                                                              |
 | NFR-03 検知 1 秒以内                 | 7.1 `ChangeMonitor` 300 ms                                                                   | ―                            | OK                                                                              |
 | NFR-04 壊れたデータ                  | 5 章 Registry 例外捕捉、`ByteReader`                                                         | 頑健性テスト                 | OK                                                                              |
 | NFR-05 書き込み制限                  | 7.1（書き込みは Copy コマンドのみ）                                                          | ―                            | OK                                                                              |
@@ -45,7 +47,7 @@
 | NFR-07 英日 UI                       | 7.2                                                                                          | App 単体                     | OK                                                                              |
 | NFR-08 環境                          | 1 章、11 章 publish                                                                          | ―                            | OK                                                                              |
 | NFR-09 分離                          | 2 章                                                                                         | ―                            | OK                                                                              |
-| NFR-10 テスト                        | 10 章                                                                                        | ―                            | OK                                                                              |
+| NFR-10 テスト                        | 10 章（Mac 結合を含む）                                                                                        | ―                            | OK                                                                              |
 | NFR-11 自動化                        | 11 章                                                                                        | ―                            | OK                                                                              |
 | NFR-12 OSS 文書                      | （設計に記載なし）                                                                           | ―                            | OK（README・LICENSE・THIRD-PARTY-NOTICES を成果物として作成。設計 11 章に追記） |
 

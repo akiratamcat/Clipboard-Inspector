@@ -23,10 +23,12 @@ The solution file is `ClipboardInspector.slnx`.
 src/
   ClipboardInspector.Core/              Platform-independent code (data model, analyzers, reports, CLI)
   ClipboardInspector.Platform.Windows/  Windows clipboard reader (Win32 API)
+  ClipboardInspector.Platform.MacOS/    macOS pasteboard reader (AppKit NSPasteboard)
   ClipboardInspector.App/               GUI (Avalonia) and entry point
 tests/
   ClipboardInspector.Core.Tests/              Unit tests
   ClipboardInspector.Platform.Windows.Tests/  Windows integration tests (use the real clipboard)
+  ClipboardInspector.Platform.MacOS.Tests/    macOS integration tests (use the real pasteboard)
   ClipboardInspector.App.Tests/               View model and headless UI tests
 scripts/        Build scripts
 artifacts/      Output of the build scripts (not tracked by Git)
@@ -73,8 +75,9 @@ Options of `build.sh`:
 | `--skip-tests`                   | Do not run the automated tests                                                     | (run)     |
 | `--coverage`                     | Collect code coverage                                                              | (off)     |
 | `--publish <RID>`                | Create a distributable executable (e.g. `linux-x64`, `osx-arm64`)                  | (off)     |
+| `--require-clipboard`            | Fail the macOS integration tests instead of skipping them when the pasteboard cannot be used ([4.5](#45-macos-integration-test-caveats)) | (skip)    |
 
-`build.sh` has no equivalent of `-RequireClipboard`, because the Windows integration tests are always skipped on Linux / macOS.
+The Windows integration tests are always skipped on Linux / macOS, and the macOS ones on Linux, whatever the options.
 If you see `Permission denied`, run it through bash: `bash scripts/build.sh`.
 
 ### 3.2 Build with dotnet directly
@@ -123,7 +126,9 @@ Sizes of 24 px and below use a simplified drawing.
 
 ### 3.6 Building for macOS / Linux
 
-The macOS and Linux versions are currently the phase 1 **basic version** (design chapter 13): you can list format names, view text and bytes, analyze data and save reports in the GUI. The owner and sequence number, auto refresh and the command line report (`--report`) are not available yet. Release builds for macOS / Linux are not distributed; build them yourself with the steps below.
+The macOS version reads the pasteboard natively with AppKit (NSPasteboard, design 4.4): everything works, including the sequence number (change count), auto refresh and the command line report (`--report`), except the owner process, which macOS does not provide.
+The Linux version is still the phase 1 **basic version** (design chapter 13): you can list format names, view text and bytes, analyze data and save reports in the GUI. The owner and sequence number, auto refresh and the command line report are not available yet.
+Release builds for macOS / Linux are not distributed; build them yourself with the steps below.
 
 #### Requirements
 
@@ -145,6 +150,18 @@ sudo dnf install libicu libX11 libICE libSM fontconfig
 
 Desktop distributions usually include them already. Minimal environments such as containers or WSL may lack ICU; the application then stops at startup with "Couldn't find a valid ICU package". For other .NET runtime dependencies, see [.NET dependencies on Linux](https://learn.microsoft.com/dotnet/core/install/linux).
 
+#### Installing the .NET SDK 10 on macOS
+
+Use one of the following. Both need your administrator password.
+
+- Homebrew: `brew install --cask dotnet-sdk@10`
+- Installer: download the .NET 10 SDK `.pkg` for your Mac (Arm64 for Apple silicon, x64 for Intel) from [dotnet.microsoft.com/download](https://dotnet.microsoft.com/download/dotnet/10.0) and run it.
+
+Afterwards, open a new terminal and check that `dotnet --list-sdks` shows a `10.0.x` line.
+
+- **Do not install only `dotnet-sdk` (without `@10`).** That cask is the newest SDK (11 at the time of writing) and contains only the newest runtime. SDK 11 can build the project, but the tests and `dotnet run` need the .NET 10 runtime and fail without it. Publishing a self-contained executable works with either.
+- `dotnet-sdk@10` installs `dotnet-sdk` (SDK 11) as a dependency, so both are installed. The repository has no `global.json`, so the newest SDK (11) is used for building; this was checked to build without warnings.
+
 #### Building and running from source
 
 ```bash
@@ -152,7 +169,7 @@ Desktop distributions usually include them already. Minimal environments such as
 dotnet run --project src/ClipboardInspector.App     # start the GUI
 ```
 
-The Windows integration tests are skipped on macOS / Linux. All other tests run.
+The Windows integration tests are skipped on macOS / Linux, and the macOS integration tests on Linux. All other tests run. On macOS, the macOS integration tests overwrite the clipboard while they run (see [4.5](#45-macos-integration-test-caveats)).
 
 #### Creating an executable
 
@@ -190,6 +207,7 @@ chmod +x artifacts/publish/linux-x64/ClipboardInspector   # when the executable 
 | ------------------------------------------- | ----------- | ------------------------------------------------------------------------------------- | -------------------------------- |
 | `ClipboardInspector.Core.Tests`             | Unit        | Analyzers, text encodings, hex view, reports, CLI, robustness against malformed data  | All                              |
 | `ClipboardInspector.Platform.Windows.Tests` | Integration | Writes to and reads from the real Windows clipboard                                   | Windows only (skipped elsewhere) |
+| `ClipboardInspector.Platform.MacOS.Tests`   | Integration | Writes to and reads from the real macOS pasteboard; type classification unit tests    | macOS only (unit tests: all)     |
 | `ClipboardInspector.App.Tests`              | Unit / UI   | View model, headless rendering of the window (Avalonia.Headless), English/Japanese UI | All                              |
 
 ### 4.2 Run with the scripts (recommended)
@@ -203,10 +221,11 @@ chmod +x artifacts/publish/linux-x64/ClipboardInspector   # when the executable 
 ```bash
 ./scripts/build.sh                      # Linux / macOS: build, then run all tests
 ./scripts/build.sh --coverage           # also collect coverage
+./scripts/build.sh --require-clipboard  # macOS: do not allow the macOS integration tests to be skipped
 ```
 
-Use `-RequireClipboard` when you need to be sure the integration tests ran.
-Without it, the integration tests are "skipped" where the clipboard cannot be opened, and the overall result is still reported as passed.
+Use `-RequireClipboard` / `--require-clipboard` when you need to be sure the integration tests ran.
+Without it, the integration tests are "skipped" where the clipboard cannot be used, and the overall result is still reported as passed.
 
 ### 4.3 Run with dotnet test
 
@@ -248,7 +267,13 @@ CLIPBOARD_TESTS_REQUIRED=1 dotnet test tests/ClipboardInspector.Platform.Windows
   - The tests run from a service or a restricted sandbox
 - The skip reason (Win32 error code) is shown in the detailed log ([4.3](#43-run-with-dotnet-test)).
 
-### 4.5 Test results and coverage output
+### 4.5 macOS integration test caveats
+
+- **The tests overwrite the clipboard.** Every item and type on the pasteboard is backed up before the tests and restored afterwards. All pasteboard data is bytes, so unlike Windows everything is restored, except data that the writing application only promised and could not provide.
+- Copying while the tests run can make them fail, and what you copied is replaced by the restored contents.
+- The tests are skipped when AppKit or the pasteboard cannot be used (for example, in a process without access to the window server). The skip reason is shown in the detailed log ([4.3](#43-run-with-dotnet-test)).
+
+### 4.6 Test results and coverage output
 
 | Output                               | Location                                                                                                      |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
@@ -276,7 +301,7 @@ Changes that only touch documentation (`*.md`, files under `docs/`, `LICENSE`) d
 
 Saved files can be downloaded from "Artifacts" at the bottom of each run's page.
 
-The clipboard may not be accessible on the Windows CI runner either. In that case the integration tests are skipped, so check their results locally.
+The clipboard may not be accessible on the Windows or macOS CI runners either. In that case the integration tests are skipped, so check their results locally.
 
 ## 6. Release procedure
 
@@ -299,4 +324,4 @@ When you change the JSON report format, increase `ReportBuilder.SchemaVersion` a
 - Warnings are errors. When you suppress a warning, keep the scope minimal and explain why in a comment.
 - Name platform-specific code according to the naming policy in design section 13.4.
 - Update both the English and the Japanese document when you change documentation.
-- After a change, confirm that all tests pass with `./scripts/build.ps1 -RequireClipboard`.
+- After a change, confirm that all tests pass with `./scripts/build.ps1 -RequireClipboard` (Windows) or `./scripts/build.sh --require-clipboard` (macOS).

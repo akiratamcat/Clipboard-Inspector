@@ -76,5 +76,62 @@
 
 ## 5. 残課題
 
-- GitHub に公開後、CI の 3 OS での結果を確認すること。
-- macOS / Linux のネイティブ詳細読み取り（フェーズ 2、設計 13 章）。
+- ~~GitHub に公開後、CI の 3 OS での結果を確認すること。~~ 2026-12-03 に確認済み（6.4）。
+- Linux のネイティブ詳細読み取り（フェーズ 2、設計 13 章）。macOS は 6 章で対応した。
+
+## 6. 追加試験：macOS のネイティブ読み取り（CR-002）
+
+| 項目     | 内容                                                                                                   |
+| -------- | ------------------------------------------------------------------------------------------------------ |
+| 対象     | 0.3.0 の作業ツリー＋CR-002 の変更（要件 REQ-001 版 1.3、設計 DES-001 版 1.6）                          |
+| 実施日   | 2026-12-03                                                                                             |
+| 環境     | macOS 27.2.1（Apple シリコン、arm64）、.NET SDK 11.0.100（対象は `net10.0`）、Release 構成             |
+| 実行方法 | `./scripts/build.sh --require-clipboard --coverage`                                                    |
+| 結論     | 実行した 192 件すべて合格。Windows 結合テスト 11 件は、macOS のため設計どおりスキップした。            |
+
+### 6.1 結果サマリ
+
+| テストプロジェクト                        | 合格 | 失敗 | スキップ | 合計 |
+| ----------------------------------------- | ---- | ---- | -------- | ---- |
+| ClipboardInspector.Core.Tests             | 135  | 0    | 0        | 135  |
+| ClipboardInspector.Platform.MacOS.Tests   | 17   | 0    | 0        | 17   |
+| ClipboardInspector.App.Tests              | 40   | 0    | 0        | 40   |
+| ClipboardInspector.Platform.Windows.Tests | 0    | 0    | 11       | 11   |
+| 合計                                      | 192  | 0    | 11       | 203  |
+
+Core.Tests と App.Tests の件数は、0.1.0 の後の変更（要件 1.2 など）で増えている。App.Tests の 1 件は、CR-002 で追加した `ClipboardReaderFactory` のテスト。
+
+コードカバレッジ（行 / 分岐）：ClipboardInspector.Platform.MacOS 95.1 % / 70.8 %（Platform.MacOS.Tests による）、ClipboardInspector.Core 90.6 % / 76.5 %、ClipboardInspector（App）82.6 % / 63.7 %。
+
+### 6.2 要件ごとの確認結果（macOS）
+
+| 要件                       | 確認方法                                                                                                         | 結果 |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------- | ---- |
+| FR-01 形式一覧             | Mac 結合（UTF-8 テキスト、アプリ定義の型、1 アイテムに複数の型、複数アイテムの順序と注記、通し番号）             | 合格 |
+| FR-02 スナップショット情報 | Mac 結合（`changeCount` がシーケンス番号になり、書き込みで変わり、読み取りでは変わらない。所有者は null）       | 合格 |
+| FR-04 自動更新             | Mac 結合（`SupportsChangeDetection` が true、`GetSequenceNumber()` の変化）。ViewModel の動作は既存の VM テスト | 合格 |
+| FR-07 読み取り上限         | Mac 結合（1,000 バイトを上限 100 で切り詰め）                                                                    | 合格 |
+| FR-12 / FR-13 解析         | Mac 結合（`public.utf8-plain-text` のテキスト解析、`public.png` の画像解析とサイズ）                             | 合格 |
+| FR-23 CLI                  | Mac 結合（`CliRunner` で JSON を出力し、`platform` が "macOS"、`id` が null）。発行前のアプリで `--report -` → 0 | 合格 |
+| NFR-01 1 秒以内            | Mac 結合（10 MiB の取得＋解析。実測 31 ms）                                                                      | 合格 |
+| NFR-10 結合テスト          | 上記。テスト後にクリップボードが元に戻ることも確認した（実施前後で `pbpaste` の内容が一致）                      | 合格 |
+
+### 6.3 未確認の事項
+
+- Intel（x64）の Mac での実行。
+- GUI の自動更新を、実機の画面で目視確認すること。
+
+### 6.4 CI（GitHub Actions）での結果
+
+プルリクエスト #1（コミット `adee7d2`）の CI 実行（[run 47053087668](https://github.com/akiratamcat/Clipboard-Inspector/actions/runs/47053087668)）で、3 OS とも全ジョブが成功した。
+
+| OS             | Core.Tests | App.Tests | Platform.MacOS.Tests              | Platform.Windows.Tests |
+| -------------- | ---------- | --------- | --------------------------------- | ---------------------- |
+| macos-latest   | 135 合格   | 40 合格   | 17 合格                           | 11 スキップ            |
+| ubuntu-latest  | 135 合格   | 40 合格   | 7 合格（単体）、10 スキップ（結合） | 11 スキップ            |
+| windows-latest | 135 合格   | 40 合格   | 7 合格（単体）、10 スキップ（結合） | 11 合格                |
+
+- 手元では確認できなかった Windows と Linux でのビルドが、警告なしで成功した（CR-002 の M-11 の対策が有効）。
+- GitHub の macOS 環境でもペーストボードを使えたため、Mac 結合テストはスキップされずに全件実行された。
+- Windows 結合テストも、CI 上で全件実行され合格した。
+- 続く `publish-windows`（win-x64、win-arm64）も成功した。

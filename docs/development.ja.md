@@ -23,10 +23,12 @@ IDE は任意です（Visual Studio、VS Code + C# Dev Kit、JetBrains Rider な
 src/
   ClipboardInspector.Core/              OS に依存しない部分（データモデル、解析器、レポート、CLI）
   ClipboardInspector.Platform.Windows/  Windows のクリップボード読み取り（Win32 API）
+  ClipboardInspector.Platform.MacOS/    macOS のペーストボード読み取り（AppKit NSPasteboard）
   ClipboardInspector.App/               GUI（Avalonia）とエントリポイント
 tests/
   ClipboardInspector.Core.Tests/              単体テスト
   ClipboardInspector.Platform.Windows.Tests/  Windows の結合テスト（実際のクリップボードを使う）
+  ClipboardInspector.Platform.MacOS.Tests/    macOS の結合テスト（実際のペーストボードを使う）
   ClipboardInspector.App.Tests/               ViewModel とヘッドレス UI のテスト
 scripts/        ビルドスクリプト
 artifacts/      ビルドスクリプトの出力先（Git の管理対象外）
@@ -73,8 +75,9 @@ docs/           要件書・設計書・レビュー記録・テスト報告・�
 | `--skip-tests`                   | 自動テストを実行しない                                     | （実行する） |
 | `--coverage`                     | コードカバレッジを集める                                   | （集めない） |
 | `--publish <RID>`                | 配布用の実行ファイルを作る（例：`linux-x64`、`osx-arm64`） | （作らない） |
+| `--require-clipboard`            | ペーストボードを使えないとき、macOS 結合テストをスキップせず失敗にする（[4.5](#45-macos-結合テストの注意点)） | （スキップする） |
 
-`build.sh` に `-RequireClipboard` に当たるオプションはありません。Windows 結合テストは Linux / macOS では常にスキップされるためです。
+オプションにかかわらず、Windows 結合テストは Linux / macOS では、macOS 結合テストは Linux では常にスキップされます。
 `Permission denied` と表示される場合は、`bash scripts/build.sh` のように bash から実行してください。
 
 ### 3.2 dotnet コマンドで直接ビルドする
@@ -123,7 +126,9 @@ dotnet run scripts/icon/generate-icon.cs
 
 ### 3.6 macOS / Linux 向けのビルド
 
-macOS 版・Linux 版は、いまはフェーズ 1 の**基本版**です（設計書 13 章）。GUI で形式名の一覧、テキスト・バイト列の表示、解析、レポート保存ができます。所有者やシーケンス番号の表示、自動更新、コマンドラインでのレポート出力（`--report`）はまだできません。macOS / Linux 版の配布ファイルは用意していないので、次の手順で自分でビルドしてください。
+macOS 版は、AppKit（NSPasteboard）でペーストボードを直接読みます（設計書 4.4）。シーケンス番号（changeCount）、自動更新、コマンドラインでのレポート出力（`--report`）も使えます。使えないのは、macOS が提供しない所有者プロセスの表示だけです。
+Linux 版は、いまもフェーズ 1 の**基本版**です（設計書 13 章）。GUI で形式名の一覧、テキスト・バイト列の表示、解析、レポート保存ができます。所有者やシーケンス番号の表示、自動更新、コマンドラインでのレポート出力はまだできません。
+macOS / Linux 版の配布ファイルは用意していないので、次の手順で自分でビルドしてください。
 
 #### 必要なもの
 
@@ -145,6 +150,18 @@ sudo dnf install libicu libX11 libICE libSM fontconfig
 
 デスクトップ向けのディストリビューションには普通は入っています。コンテナや WSL などの最小構成の環境では ICU がないことがあり、その場合は起動直後に「Couldn't find a valid ICU package」と表示して止まります。.NET ランタイムが必要とするその他のライブラリは、[Linux での .NET の依存関係](https://learn.microsoft.com/dotnet/core/install/linux)を参照してください。
 
+#### macOS に .NET SDK 10 を入れる
+
+次のどちらかで入れます。どちらも管理者パスワードが必要です。
+
+- Homebrew：`brew install --cask dotnet-sdk@10`
+- インストーラー：[dotnet.microsoft.com/download](https://dotnet.microsoft.com/download/dotnet/10.0) から、自分の Mac に合った .NET 10 SDK の `.pkg`（Apple シリコンは Arm64、Intel は x64）をダウンロードして実行する
+
+入れたら、ターミナルを開き直して `dotnet --list-sdks` を実行し、`10.0.x` の行があることを確認してください。
+
+- **`@10` の付かない `dotnet-sdk` だけを入れないでください。** この cask は最新の SDK（執筆時点では 11）で、最新のランタイムしか含みません。SDK 11 でもビルドはできますが、テストと `dotnet run` には .NET 10 のランタイムが必要なので失敗します。自己完結型の実行ファイルの作成は、どちらでもできます。
+- `dotnet-sdk@10` は依存パッケージとして `dotnet-sdk`（SDK 11）も入れるので、両方が入ります。リポジトリに `global.json` がないので、ビルドには最新の SDK（11）が使われます。SDK 11 で警告なくビルドできることは確認済みです。
+
 #### ソースからビルドして実行する
 
 ```bash
@@ -152,7 +169,7 @@ sudo dnf install libicu libX11 libICE libSM fontconfig
 dotnet run --project src/ClipboardInspector.App     # GUI を起動
 ```
 
-macOS / Linux では Windows 結合テストはスキップされます。それ以外のテストはすべて実行されます。
+macOS / Linux では Windows 結合テストが、Linux では macOS 結合テストがスキップされます。それ以外のテストはすべて実行されます。macOS では、macOS 結合テストの実行中にクリップボードの中身が書き換わります（[4.5](#45-macos-結合テストの注意点)）。
 
 #### 実行ファイルを作る
 
@@ -190,6 +207,7 @@ Windows でも `./scripts/build.ps1 -SkipTests -Publish -Runtime linux-x64,osx-a
 | ------------------------------------------- | -------- | -------------------------------------------------------------------- | ------------------------------------ |
 | `ClipboardInspector.Core.Tests`             | 単体     | 解析器、文字コード、16 進表示、レポート、CLI、壊れたデータへの耐性   | すべて                               |
 | `ClipboardInspector.Platform.Windows.Tests` | 結合     | 実際の Windows クリップボードに書き込んで読み取る                    | Windows のみ（他の OS ではスキップ） |
+| `ClipboardInspector.Platform.MacOS.Tests`   | 結合・単体 | 実際の macOS ペーストボードに書き込んで読み取る。型の分類の単体テスト | macOS のみ（単体テストはすべて）     |
 | `ClipboardInspector.App.Tests`              | 単体・UI | ViewModel、画面のヘッドレス描画（Avalonia.Headless）、英日の表示切替 | すべて                               |
 
 ### 4.2 スクリプトで実行する（推奨）
@@ -203,10 +221,11 @@ Windows でも `./scripts/build.ps1 -SkipTests -Publish -Runtime linux-x64,osx-a
 ```bash
 ./scripts/build.sh                      # Linux / macOS：ビルドしてから全テストを実行
 ./scripts/build.sh --coverage           # カバレッジも集める
+./scripts/build.sh --require-clipboard  # macOS：macOS 結合テストのスキップを許さない
 ```
 
-結合テストまで確実に確かめたいときは `-RequireClipboard` を付けてください。
-付けないと、クリップボードを開けない環境では結合テストが「スキップ」になり、全体は成功と表示されます。
+結合テストまで確実に確かめたいときは `-RequireClipboard`（`build.sh` では `--require-clipboard`）を付けてください。
+付けないと、クリップボードを使えない環境では結合テストが「スキップ」になり、全体は成功と表示されます。
 
 ### 4.3 dotnet test で直接実行する
 
@@ -248,7 +267,13 @@ CLIPBOARD_TESTS_REQUIRED=1 dotnet test tests/ClipboardInspector.Platform.Windows
   - サービスや制限付きのサンドボックスから実行している
 - スキップの理由（Win32 のエラー番号）は、詳しいログ（[4.3](#43-dotnet-test-で直接実行する)）で確認できます。
 
-### 4.5 テスト結果とカバレッジの出力先
+### 4.5 macOS 結合テストの注意点
+
+- **テスト中はクリップボードの中身が書き換わります。** テスト前にペーストボードの全アイテム・全型を退避し、終了後に戻します。ペーストボードのデータはすべてバイト列なので、Windows と違って全部戻せます。ただし、書き込んだアプリが「あとで渡す」と約束しただけで実際には渡せなかったデータは戻りません。
+- テスト中にコピーすると、テストが失敗することがあります。また、コピーした内容は、復元した元の中身で上書きされます。
+- AppKit やペーストボードを使えない環境（ウィンドウサーバーに接続できないプロセスなど）では、結合テストはスキップされます。スキップの理由は、詳しいログ（[4.3](#43-dotnet-test-で直接実行する)）で確認できます。
+
+### 4.6 テスト結果とカバレッジの出力先
 
 | 出力                                     | 場所                                                                                                                            |
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
@@ -276,7 +301,7 @@ reportgenerator -reports:"artifacts/TestResults/*/coverage.cobertura.xml" -targe
 
 保存したファイルは、各実行のページ下部の「Artifacts」からダウンロードできます。
 
-CI の Windows 環境でもクリップボードを開けない場合があります。そのときは結合テストがスキップされるので、結合テストの結果は手元で確認してください。
+CI の Windows・macOS 環境でもクリップボードを使えない場合があります。そのときは結合テストがスキップされるので、結合テストの結果は手元で確認してください。
 
 ## 6. リリース手順
 
@@ -299,4 +324,4 @@ JSON レポートの形式を変えたときは、`ReportBuilder.SchemaVersion` 
 - 警告はエラー扱いです。警告を抑止するときは、範囲を最小にして理由をコメントに書いてください。
 - OS 固有の名前の付け方は、設計書 13.4「命名方針」に従います。
 - ドキュメントを変えたら、英語版と日本語版の両方を更新してください。
-- 変更したら、`./scripts/build.ps1 -RequireClipboard` で全テストが通ることを確認してください。
+- 変更したら、`./scripts/build.ps1 -RequireClipboard`（Windows）または `./scripts/build.sh --require-clipboard`（macOS）で全テストが通ることを確認してください。

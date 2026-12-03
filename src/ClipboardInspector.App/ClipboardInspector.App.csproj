@@ -26,6 +26,7 @@
   <ItemGroup>
     <ProjectReference Include="..\ClipboardInspector.Core\ClipboardInspector.Core.csproj" />
     <ProjectReference Include="..\ClipboardInspector.Platform.Windows\ClipboardInspector.Platform.Windows.csproj" />
+    <ProjectReference Include="..\ClipboardInspector.Platform.MacOS\ClipboardInspector.Platform.MacOS.csproj" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="ClipboardInspector.App.Tests" />
