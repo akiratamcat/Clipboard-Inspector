@@ -76,7 +76,7 @@
 
 ## 5. 残課題
 
-- GitHub に公開後、CI の 3 OS での結果を確認すること。
+- ~~GitHub に公開後、CI の 3 OS での結果を確認すること。~~ 2026-12-03 に確認済み（6.4）。
 - Linux のネイティブ詳細読み取り（フェーズ 2、設計 13 章）。macOS は 6 章で対応した。
 
 ## 6. 追加試験：macOS のネイティブ読み取り（CR-002）
@@ -118,6 +118,20 @@ Core.Tests と App.Tests の件数は、0.1.0 の後の変更（要件 1.2 な�
 
 ### 6.3 未確認の事項
 
-- GitHub Actions の macOS（macos-latest）での実行結果。ペーストボードを使えない場合、Mac 結合テストはスキップされる。
 - Intel（x64）の Mac での実行。
 - GUI の自動更新を、実機の画面で目視確認すること。
+
+### 6.4 CI（GitHub Actions）での結果
+
+プルリクエスト #1（コミット `adee7d2`）の CI 実行（[run 47053087668](https://github.com/akiratamcat/Clipboard-Inspector/actions/runs/47053087668)）で、3 OS とも全ジョブが成功した。
+
+| OS             | Core.Tests | App.Tests | Platform.MacOS.Tests              | Platform.Windows.Tests |
+| -------------- | ---------- | --------- | --------------------------------- | ---------------------- |
+| macos-latest   | 135 合格   | 40 合格   | 17 合格                           | 11 スキップ            |
+| ubuntu-latest  | 135 合格   | 40 合格   | 7 合格（単体）、10 スキップ（結合） | 11 スキップ            |
+| windows-latest | 135 合格   | 40 合格   | 7 合格（単体）、10 スキップ（結合） | 11 合格                |
+
+- 手元では確認できなかった Windows と Linux でのビルドが、警告なしで成功した（CR-002 の M-11 の対策が有効）。
+- GitHub の macOS 環境でもペーストボードを使えたため、Mac 結合テストはスキップされずに全件実行された。
+- Windows 結合テストも、CI 上で全件実行され合格した。
+- 続く `publish-windows`（win-x64、win-arm64）も成功した。

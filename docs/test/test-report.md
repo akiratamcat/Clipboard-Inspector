@@ -76,7 +76,7 @@ After fixing the test, `./scripts/build.ps1 -RequireClipboard -Coverage` was run
 
 ## 5. Open items
 
-- Check the CI results on the three platforms after publishing to GitHub.
+- ~~Check the CI results on the three platforms after publishing to GitHub.~~ Checked on 2026-12-03 (6.4).
 - Native detailed reader for Linux (phase 2, design chapter 13). macOS is covered in chapter 6.
 
 ## 6. Additional test: native macOS reader (CR-002)
@@ -118,6 +118,20 @@ Code coverage (line / branch): ClipboardInspector.Platform.MacOS 95.1 % / 70.8 %
 
 ### 6.3 Not yet checked
 
-- Results on GitHub Actions macOS (macos-latest). Where the pasteboard cannot be used, the Mac integration tests are skipped.
 - Running on an Intel (x64) Mac.
 - Visual check of the GUI auto refresh on a real screen.
+
+### 6.4 Results on CI (GitHub Actions)
+
+In the CI run for pull request #1 (commit `adee7d2`, [run 47053087668](https://github.com/akiratamcat/Clipboard-Inspector/actions/runs/47053087668)), all jobs passed on the three platforms.
+
+| OS             | Core.Tests | App.Tests | Platform.MacOS.Tests                       | Platform.Windows.Tests |
+| -------------- | ---------- | --------- | ------------------------------------------ | ---------------------- |
+| macos-latest   | 135 passed | 40 passed | 17 passed                                  | 11 skipped             |
+| ubuntu-latest  | 135 passed | 40 passed | 7 passed (unit), 10 skipped (integration)  | 11 skipped             |
+| windows-latest | 135 passed | 40 passed | 7 passed (unit), 10 skipped (integration)  | 11 passed              |
+
+- The builds on Windows and Linux, which could not be checked locally, succeeded without warnings (the fix for M-11 in CR-002 works).
+- The pasteboard was usable on the GitHub macOS runner, so the Mac integration tests ran in full instead of being skipped.
+- The Windows integration tests also ran in full on CI and passed.
+- The following `publish-windows` jobs (win-x64, win-arm64) also succeeded.
