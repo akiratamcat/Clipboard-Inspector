@@ -3,6 +3,7 @@
 #   ./scripts/build.sh                          restore, build, test
 #   ./scripts/build.sh --coverage               also collect code coverage
 #   ./scripts/build.sh --skip-tests             restore and build only
+#   ./scripts/build.sh --require-clipboard      fail (instead of skip) the macOS pasteboard tests when the pasteboard is not accessible
 #   ./scripts/build.sh --publish linux-x64      also publish a self-contained single-file build
 #   ./scripts/build.sh --configuration Debug    build configuration (default: Release, or $CONFIGURATION)
 set -euo pipefail
@@ -20,6 +21,7 @@ while [[ $# -gt 0 ]]; do
     --configuration) configuration="$2"; shift 2 ;;
     --skip-tests) skip_tests=true; shift ;;
     --coverage) coverage=true; shift ;;
+    --require-clipboard) export CLIPBOARD_TESTS_REQUIRED=1; shift ;;
     *) echo "Unknown argument: $1" >&2; exit 2 ;;
   esac
 done

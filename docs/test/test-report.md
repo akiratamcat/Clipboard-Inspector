@@ -77,4 +77,47 @@ After fixing the test, `./scripts/build.ps1 -RequireClipboard -Coverage` was run
 ## 5. Open items
 
 - Check the CI results on the three platforms after publishing to GitHub.
-- Native detailed readers for macOS / Linux (phase 2, design chapter 13).
+- Native detailed reader for Linux (phase 2, design chapter 13). macOS is covered in chapter 6.
+
+## 6. Additional test: native macOS reader (CR-002)
+
+| Item        | Value                                                                                                  |
+| ----------- | ------------------------------------------------------------------------------------------------------ |
+| Target      | 0.3.0 working tree plus the changes of CR-002 (requirements REQ-001 version 1.3, design DES-001 version 1.6) |
+| Date        | 2026-12-03                                                                                             |
+| Environment | macOS 27.2.1 (Apple silicon, arm64), .NET SDK 11.0.100 (targeting `net10.0`), Release configuration    |
+| Command     | `./scripts/build.sh --require-clipboard --coverage`                                                    |
+| Conclusion  | All 192 tests that ran passed. The 11 Windows integration tests were skipped on macOS, as designed.    |
+
+### 6.1 Summary
+
+| Test project                              | Passed | Failed | Skipped | Total |
+| ----------------------------------------- | ------ | ------ | ------- | ----- |
+| ClipboardInspector.Core.Tests             | 135    | 0      | 0       | 135   |
+| ClipboardInspector.Platform.MacOS.Tests   | 17     | 0      | 0       | 17    |
+| ClipboardInspector.App.Tests              | 40     | 0      | 0       | 40    |
+| ClipboardInspector.Platform.Windows.Tests | 0      | 0      | 11      | 11    |
+| Total                                     | 192    | 0      | 11      | 203   |
+
+The numbers of Core.Tests and App.Tests grew with the changes after 0.1.0 (requirements 1.2 and others). One of the App.Tests is the `ClipboardReaderFactory` test added in CR-002.
+
+Code coverage (line / branch): ClipboardInspector.Platform.MacOS 95.1 % / 70.8 % (by Platform.MacOS.Tests), ClipboardInspector.Core 90.6 % / 76.5 %, ClipboardInspector (App) 82.6 % / 63.7 %.
+
+### 6.2 Results per requirement (macOS)
+
+| Requirement                 | Method                                                                                                                         | Result |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------ |
+| FR-01 Format list           | Mac integration (UTF-8 text, application-defined type, several types in one item, order and notes of several items, indexes)   | Passed |
+| FR-02 Snapshot information  | Mac integration (`changeCount` is the sequence number, changes on write and not on read; the owner is null)                    | Passed |
+| FR-04 Auto refresh          | Mac integration (`SupportsChangeDetection` is true, `GetSequenceNumber()` changes). View model behavior by the existing VM tests | Passed |
+| FR-07 Read limit            | Mac integration (1,000 bytes truncated at a limit of 100)                                                                      | Passed |
+| FR-12 / FR-13 Analysis      | Mac integration (text analysis of `public.utf8-plain-text`, image analysis and size of `public.png`)                          | Passed |
+| FR-23 CLI                   | Mac integration (`CliRunner` writes JSON with `platform` "macOS" and `id` null). The unpublished app with `--report -` → 0     | Passed |
+| NFR-01 Within 1 second      | Mac integration (reading and analyzing 10 MiB; measured 31 ms)                                                                 | Passed |
+| NFR-10 Integration tests    | The above. Also checked that the clipboard is restored after the tests (`pbpaste` output matched before and after)             | Passed |
+
+### 6.3 Not yet checked
+
+- Results on GitHub Actions macOS (macos-latest). Where the pasteboard cannot be used, the Mac integration tests are skipped.
+- Running on an Intel (x64) Mac.
+- Visual check of the GUI auto refresh on a real screen.

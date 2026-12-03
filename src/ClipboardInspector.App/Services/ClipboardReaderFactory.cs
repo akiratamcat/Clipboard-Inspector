@@ -1,12 +1,13 @@
 using Avalonia.Controls;
 using ClipboardInspector.Core.Model;
+using ClipboardInspector.Platform.MacOS;
 using ClipboardInspector.Platform.Windows;
 
 namespace ClipboardInspector.App.Services;
 
 /// <summary>
 /// Chooses the clipboard reader for the current operating system.
-/// Native readers for macOS/Linux (phase 2) are added here as new platform assemblies.
+/// Native readers for other platforms (Linux, phase 2) are added here as new platform assemblies.
 /// </summary>
 public static class ClipboardReaderFactory
 {
@@ -19,6 +20,11 @@ public static class ClipboardReaderFactory
         if (OperatingSystem.IsWindows())
         {
             return new Win32ClipboardReader();
+        }
+
+        if (OperatingSystem.IsMacOS())
+        {
+            return new AppKitClipboardReader();
         }
 
         return null;

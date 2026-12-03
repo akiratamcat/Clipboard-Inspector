@@ -7,14 +7,15 @@ Built with C# / .NET 10 and [Avalonia UI](https://avaloniaui.net/).
 
 [日本語 README](README.ja.md)
 
-> Status: early development (v0.3). Windows is fully supported. macOS and Linux currently have a basic viewer
-> (format names and data via the Avalonia API); native detailed readers are planned.
+> Status: early development (v0.3). Windows is fully supported. macOS reads the pasteboard natively (NSPasteboard)
+> with everything except the owner process. Linux currently has a basic viewer (format names and data via the Avalonia API);
+> a native detailed reader is planned. Prebuilt executables are provided for Windows only.
 
 ## Features
 
 - Lists all clipboard formats in enumeration order: ID (decimal/hex), name, kind (standard / registered / private /
   GDI object), storage (bytes / GDI bitmap / GDI enhanced metafile / GDI palette), size and read status.
-- Snapshot information: capture time, clipboard sequence number, owner process and window class.
+- Snapshot information: capture time, clipboard sequence number (macOS: change count), owner process and window class (Windows).
 - Auto refresh when the clipboard changes (can be turned off), manual refresh with **F5**.
 - Views for the selected format:
   - **Overview** – basic properties and analysis summary
@@ -64,16 +65,17 @@ Run from source: `dotnet run --project src/ClipboardInspector.App`.
 | ------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | `ClipboardInspector.Core.Tests`             | Unit tests for analyzers, text/hex formatting, reports, CLI, robustness against malformed data |
 | `ClipboardInspector.Platform.Windows.Tests` | Integration tests against the real Windows clipboard (the clipboard is backed up and restored) |
+| `ClipboardInspector.Platform.MacOS.Tests`   | Integration tests against the real macOS pasteboard (the pasteboard is backed up and restored) |
 | `ClipboardInspector.App.Tests`              | View model tests and headless UI tests (Avalonia.Headless)                                     |
 
-The Windows integration tests are skipped when the test process cannot open the clipboard (for example while the
-workstation is locked, in a disconnected remote desktop session, or inside a restricted sandbox). Set `CLIPBOARD_TESTS_REQUIRED=1` (or `build.ps1 -RequireClipboard`) to make them fail instead.
+Each integration test project runs only on its own platform and is skipped elsewhere. The Windows integration tests are also skipped when the test process cannot open the clipboard (for example while the
+workstation is locked, in a disconnected remote desktop session, or inside a restricted sandbox), and the macOS ones when the pasteboard cannot be used. Set `CLIPBOARD_TESTS_REQUIRED=1` (or `build.ps1 -RequireClipboard` / `build.sh --require-clipboard`) to make them fail instead.
 
 ## Project layout
 
 ```text
 docs/        requirements, design, reviews, test report, development guide (English and Japanese)
-src/         ClipboardInspector.Core / .Platform.Windows / .App
+src/         ClipboardInspector.Core / .Platform.Windows / .Platform.MacOS / .App
 tests/       test projects
 scripts/     build scripts
 .github/     CI (Windows, Linux, macOS)

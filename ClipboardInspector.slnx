@@ -2,11 +2,13 @@
   <Folder Name="/src/">
     <Project Path="src/ClipboardInspector.App/ClipboardInspector.App.csproj" />
     <Project Path="src/ClipboardInspector.Core/ClipboardInspector.Core.csproj" />
+    <Project Path="src/ClipboardInspector.Platform.MacOS/ClipboardInspector.Platform.MacOS.csproj" />
     <Project Path="src/ClipboardInspector.Platform.Windows/ClipboardInspector.Platform.Windows.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/ClipboardInspector.App.Tests/ClipboardInspector.App.Tests.csproj" />
     <Project Path="tests/ClipboardInspector.Core.Tests/ClipboardInspector.Core.Tests.csproj" />
+    <Project Path="tests/ClipboardInspector.Platform.MacOS.Tests/ClipboardInspector.Platform.MacOS.Tests.csproj" />
     <Project Path="tests/ClipboardInspector.Platform.Windows.Tests/ClipboardInspector.Platform.Windows.Tests.csproj" />
   </Folder>
 </Solution>
