@@ -55,7 +55,33 @@ See the [development guide](docs/development.md) for all build and test options,
 ./scripts/build.ps1 -Publish -Runtime win-x64        # self-contained single-file exe in artifacts/publish
 ```
 
-On Linux/macOS: `./scripts/build.sh` (`--publish linux-x64`). Requirements and notes for macOS / Linux are in the [development guide](docs/development.md#36-building-for-macos--linux).
+### Building on macOS
+
+Prebuilt executables are not provided for macOS. Build one yourself:
+
+```bash
+# 1. Install the .NET SDK 10 (with Homebrew; asks for your administrator password)
+brew install --cask dotnet-sdk@10
+
+# 2. Get the source
+git clone https://github.com/akiratamcat/Clipboard-Inspector.git
+cd Clipboard-Inspector
+
+# 3. Create the executable (Apple silicon: osx-arm64, Intel: osx-x64)
+./scripts/build.sh --skip-tests --publish osx-arm64
+
+# 4. Start it
+./artifacts/publish/osx-arm64/ClipboardInspector
+```
+
+- Open a new terminal after installing the SDK, so that the `dotnet` command is found.
+- `uname -m` prints `arm64` on Apple silicon and `x86_64` on Intel.
+- Without `--skip-tests`, the automated tests also run. While they run, the clipboard is overwritten; it is restored afterwards.
+- The result is a single self-contained file (about 100 MB) that also runs on Macs without .NET. Other ways to install the SDK and more notes are in the [development guide](docs/development.md#36-building-for-macos--linux).
+
+### Building on Linux
+
+`./scripts/build.sh --publish linux-x64`. Required libraries and notes are in the [development guide](docs/development.md#36-building-for-macos--linux).
 
 Run from source: `dotnet run --project src/ClipboardInspector.App`.
 

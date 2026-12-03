@@ -150,6 +150,18 @@ sudo dnf install libicu libX11 libICE libSM fontconfig
 
 Desktop distributions usually include them already. Minimal environments such as containers or WSL may lack ICU; the application then stops at startup with "Couldn't find a valid ICU package". For other .NET runtime dependencies, see [.NET dependencies on Linux](https://learn.microsoft.com/dotnet/core/install/linux).
 
+#### Installing the .NET SDK 10 on macOS
+
+Use one of the following. Both need your administrator password.
+
+- Homebrew: `brew install --cask dotnet-sdk@10`
+- Installer: download the .NET 10 SDK `.pkg` for your Mac (Arm64 for Apple silicon, x64 for Intel) from [dotnet.microsoft.com/download](https://dotnet.microsoft.com/download/dotnet/10.0) and run it.
+
+Afterwards, open a new terminal and check that `dotnet --list-sdks` shows a `10.0.x` line.
+
+- **Do not install only `dotnet-sdk` (without `@10`).** That cask is the newest SDK (11 at the time of writing) and contains only the newest runtime. SDK 11 can build the project, but the tests and `dotnet run` need the .NET 10 runtime and fail without it. Publishing a self-contained executable works with either.
+- `dotnet-sdk@10` installs `dotnet-sdk` (SDK 11) as a dependency, so both are installed. The repository has no `global.json`, so the newest SDK (11) is used for building; this was checked to build without warnings.
+
 #### Building and running from source
 
 ```bash

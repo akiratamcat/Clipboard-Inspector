@@ -150,6 +150,18 @@ sudo dnf install libicu libX11 libICE libSM fontconfig
 
 デスクトップ向けのディストリビューションには普通は入っています。コンテナや WSL などの最小構成の環境では ICU がないことがあり、その場合は起動直後に「Couldn't find a valid ICU package」と表示して止まります。.NET ランタイムが必要とするその他のライブラリは、[Linux での .NET の依存関係](https://learn.microsoft.com/dotnet/core/install/linux)を参照してください。
 
+#### macOS に .NET SDK 10 を入れる
+
+次のどちらかで入れます。どちらも管理者パスワードが必要です。
+
+- Homebrew：`brew install --cask dotnet-sdk@10`
+- インストーラー：[dotnet.microsoft.com/download](https://dotnet.microsoft.com/download/dotnet/10.0) から、自分の Mac に合った .NET 10 SDK の `.pkg`（Apple シリコンは Arm64、Intel は x64）をダウンロードして実行する
+
+入れたら、ターミナルを開き直して `dotnet --list-sdks` を実行し、`10.0.x` の行があることを確認してください。
+
+- **`@10` の付かない `dotnet-sdk` だけを入れないでください。** この cask は最新の SDK（執筆時点では 11）で、最新のランタイムしか含みません。SDK 11 でもビルドはできますが、テストと `dotnet run` には .NET 10 のランタイムが必要なので失敗します。自己完結型の実行ファイルの作成は、どちらでもできます。
+- `dotnet-sdk@10` は依存パッケージとして `dotnet-sdk`（SDK 11）も入れるので、両方が入ります。リポジトリに `global.json` がないので、ビルドには最新の SDK（11）が使われます。SDK 11 で警告なくビルドできることは確認済みです。
+
 #### ソースからビルドして実行する
 
 ```bash

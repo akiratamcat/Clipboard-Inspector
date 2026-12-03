@@ -55,7 +55,33 @@ ClipboardInspector --help
 ./scripts/build.ps1 -Publish -Runtime win-x64        # 自己完結・単一 exe を artifacts/publish に出力
 ```
 
-Linux / macOS では `./scripts/build.sh`（`--publish linux-x64`）。macOS / Linux で必要なものと注意点は [開発ガイド](docs/development.ja.md#36-macos--linux-向けのビルド) を参照してください。
+### macOS でビルドする
+
+macOS 版の配布ファイルは用意していません。次の手順で自分で作ってください。
+
+```bash
+# 1. .NET SDK 10 を入れる（Homebrew の場合。管理者パスワードを聞かれます）
+brew install --cask dotnet-sdk@10
+
+# 2. ソースを取得する
+git clone https://github.com/akiratamcat/Clipboard-Inspector.git
+cd Clipboard-Inspector
+
+# 3. 実行ファイルを作る（Apple シリコンは osx-arm64、Intel は osx-x64）
+./scripts/build.sh --skip-tests --publish osx-arm64
+
+# 4. 起動する
+./artifacts/publish/osx-arm64/ClipboardInspector
+```
+
+- SDK を入れたら、ターミナルを開き直してください。開き直さないと `dotnet` コマンドが見つかりません。
+- `uname -m` を実行すると、Apple シリコンでは `arm64`、Intel では `x86_64` と表示されます。
+- `--skip-tests` を外すと、自動テストも実行します。テスト中はクリップボードの中身が書き換わり、終了後に元に戻ります。
+- できあがるのは、.NET が入っていない Mac でも動く単一ファイル（約 100 MB）です。SDK のほかの入れ方や注意点は [開発ガイド](docs/development.ja.md#36-macos--linux-向けのビルド) を参照してください。
+
+### Linux でビルドする
+
+`./scripts/build.sh --publish linux-x64`。必要なライブラリと注意点は [開発ガイド](docs/development.ja.md#36-macos--linux-向けのビルド) を参照してください。
 
 ソースから実行：`dotnet run --project src/ClipboardInspector.App`
 
