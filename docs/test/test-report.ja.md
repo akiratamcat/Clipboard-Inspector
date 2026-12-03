@@ -135,3 +135,25 @@ Core.Tests と App.Tests の件数は、0.1.0 の後の変更（要件 1.2 な�
 - GitHub の macOS 環境でもペーストボードを使えたため、Mac 結合テストはスキップされずに全件実行された。
 - Windows 結合テストも、CI 上で全件実行され合格した。
 - 続く `publish-windows`（win-x64、win-arm64）も成功した。
+
+## 7. リリース 0.4.0 の macOS 版（テスト版）の配布物の確認（CR-003）
+
+| 項目     | 内容                                                                                              |
+| -------- | ------------------------------------------------------------------------------------------------- |
+| 対象     | プルリクエスト #2（コミット `64e5812`）の CI 実行（[run 47055589293](https://github.com/akiratamcat/Clipboard-Inspector/actions/runs/47055589293)）が作った `ClipboardInspector-0.4.0-osx-arm64-preview.zip` |
+| 実施日   | 2026-12-03                                                                                        |
+| 環境     | macOS 27.2.1（Apple シリコン、arm64）。`gh run download` で取得                                   |
+| 結論     | 合格。CI の全ジョブ（`build-test` 3 OS、`publish-windows` 2 件、`publish-macos`）も成功した。     |
+
+| 確認項目               | 結果                                                                                               |
+| ---------------------- | -------------------------------------------------------------------------------------------------- |
+| zip の中身             | `ClipboardInspector`、`LICENSE`、`THIRD-PARTY-NOTICES.md` の 3 つだけ（`._*` ファイルなし）       |
+| 実行権限               | zip 内で `-rwxr-xr-x`。`ditto` で展開した後もそのまま実行できた                                    |
+| 形式・署名             | arm64 の Mach-O。簡易署名（`Signature=adhoc`）、`codesign --verify` で問題なし                     |
+| 起動                   | `--version` → `Clipboard Inspector 0.4.0`。`--report -` → `platform` が "macOS" の JSON（終了コード 0） |
+| SHA-256                | `8d7617e97062092d1c67d88ccdf365d1af000b7d2afb9a11953eaa4769b202c5`                                                                                            |
+
+### 7.1 未確認の事項
+
+- ブラウザーでダウンロードした場合（隔離属性が付く）の Gatekeeper の動きと、README に書いた初回起動の手順。`gh run download` で取得したファイルには隔離属性が付かないため、今回は確認していない。
+- GUI の目視確認。

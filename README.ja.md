@@ -7,9 +7,9 @@ C# / .NET 10 と [Avalonia UI](https://avaloniaui.net/) で作っています。
 
 [English README](README.md)
 
-> 状況：開発初期（v0.3）。Windows は全機能に対応しています。macOS は OS ネイティブ（NSPasteboard）の読み取りで、
+> 状況：開発初期（v0.4）。Windows は全機能に対応しています。macOS は OS ネイティブ（NSPasteboard）の読み取りで、
 > 所有者プロセス以外のすべてに対応しています。Linux は現在、Avalonia API による基本表示（形式名とデータ）のみで、
-> OS ネイティブの詳細読み取りは今後対応予定です。配布用の実行ファイルは Windows 版だけです。
+> OS ネイティブの詳細読み取りは今後対応予定です。配布用の実行ファイルは、Windows 版と、**テスト版（preview）**の macOS（Apple シリコン）版があります。
 
 ## 機能
 
@@ -31,6 +31,33 @@ C# / .NET 10 と [Avalonia UI](https://avaloniaui.net/) で作っています。
 - 自動化向けのコマンドラインモード
 - 英語・日本語 UI（OS の表示言語に従う）。バージョン情報ダイアログ（**F1**）
 - **コピー** ボタンを押したとき以外はクリップボードに書き込みません。ネットワーク通信もしません
+
+## ダウンロード
+
+配布用の実行ファイルは [Releases](https://github.com/akiratamcat/Clipboard-Inspector/releases) ページにあります。どの zip にも、自己完結型の実行ファイル 1 つ（.NET のインストールは不要）と、`LICENSE`、`THIRD-PARTY-NOTICES.md` が入っています。
+
+| OS                       | ファイル                                                                          |
+| ------------------------ | --------------------------------------------------------------------------------- |
+| Windows（x64 / Arm64）   | `ClipboardInspector-<版>-win-x64.zip` / `ClipboardInspector-<版>-win-arm64.zip`   |
+| macOS（Apple シリコン）**テスト版** | `ClipboardInspector-<版>-osx-arm64-preview.zip`                        |
+
+macOS 版は**テスト版（preview）**です。Windows 版ほど確認が進んでおらず、不具合があるかもしれません。見つけたら [Issues](https://github.com/akiratamcat/Clipboard-Inspector/issues) で知らせてください。Intel Mac と Linux では、[ソースからビルド](#macos-でビルドする)してください。
+
+### macOS で初めて起動するとき
+
+macOS 版は Apple の Developer ID での署名と公証をしていないため、初回は Gatekeeper に止められます（「Apple は、…を検証できませんでした」など）。次のどちらかで、一度だけ許可してください。
+
+- ターミナルで隔離属性を外してから起動する：
+
+  ```bash
+  cd ~/Downloads/ClipboardInspector-0.4.0-osx-arm64-preview
+  xattr -d com.apple.quarantine ClipboardInspector
+  ./ClipboardInspector
+  ```
+
+- ダブルクリックして警告を閉じたあと、**システム設定** > **プライバシーとセキュリティ** を開き、ClipboardInspector の **このまま開く** をクリックする。
+
+`.app` 形式ではない単体の実行ファイルです。Finder から起動すると、ターミナルのウィンドウも開きます。
 
 ## コマンドライン
 
@@ -57,7 +84,7 @@ ClipboardInspector --help
 
 ### macOS でビルドする
 
-macOS 版の配布ファイルは用意していません。次の手順で自分で作ってください。
+Apple シリコン用の実行ファイル（テスト版）は Releases ページにあります（[ダウンロード](#ダウンロード)）。自分でビルドする場合や Intel Mac では、次の手順で作ってください。
 
 ```bash
 # 1. .NET SDK 10 を入れる（Homebrew の場合。管理者パスワードを聞かれます）

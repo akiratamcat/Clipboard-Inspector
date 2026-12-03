@@ -3,9 +3,9 @@
 | Item        | Value                            |
 | ----------- | -------------------------------- |
 | Document ID | DES-001                          |
-| Version     | 1.6                              |
+| Version     | 1.7                              |
 | Created     | 2026-11-30                       |
-| Input       | REQ-001 requirements version 1.3 |
+| Input       | REQ-001 requirements version 1.4 |
 
 [日本語版](design.ja.md)
 
@@ -21,6 +21,7 @@
 | 1.4     | 2026-12-01 | Added the English version. Corrected descriptions that did not match the implementation (folder layout, Avalonia reader values, selection keeping, CI platforms, class names)                                                                                                                                                 |
 | 1.5     | 2026-12-01 | Change request (requirements 1.2, FR-15 to FR-18): scroll bars always wide, wrapping toggles, font size and zoom per tab, About dialog (7.3, 7.4). Review: docs/reviews/change-review-001.md                                                                                                                                  |
 | 1.6     | 2026-12-03 | Native macOS reader (requirements 1.3, phase 2a): added `Platform.MacOS` and `AppKitClipboardReader` (4.4). Updated sections 2, 4.3, 7.1, 9, 10, 11 and 13. Review: docs/reviews/change-review-002.md |
+| 1.7     | 2026-12-03 | Preview distribution for macOS (Apple silicon) (requirements 1.4): added `publish-macos` to CI (chapter 11, 13.3). Version 0.4.0. Review: docs/reviews/change-review-003.md |
 
 ## 1. Technology choices
 
@@ -348,10 +349,11 @@ Schema versions:
 
 ## 11. Build and CI (D-20)
 
-- `Directory.Build.props`: `Nullable=enable`, `ImplicitUsings=enable`, `TreatWarningsAsErrors=true`, `Version=0.3.0`, copyright.
+- `Directory.Build.props`: `Nullable=enable`, `ImplicitUsings=enable`, `TreatWarningsAsErrors=true`, `Version=0.4.0`, copyright.
 - `Directory.Packages.props`: central package management.
 - `scripts/build.ps1` (Windows) / `scripts/build.sh` (Linux/macOS): restore → build → test (optionally with coverage) → optionally publish (`win-x64`/`win-arm64`; `osx-arm64` / `linux-x64` etc. with `build.sh`; self-contained single file).
-- GitHub Actions `ci.yml`: on push / pull request, build and test on windows-latest, ubuntu-latest and macos-latest; then publish the Windows executables. Documentation-only changes (`*.md`, `docs/**`, `LICENSE`) do not run CI (`paths-ignore`).
+- GitHub Actions `ci.yml`: on push / pull request, build and test on windows-latest, ubuntu-latest and macos-latest; then publish the Windows executables (`publish-windows`) and create the macOS release zip (`publish-macos`, below). Documentation-only changes (`*.md`, `docs/**`, `LICENSE`) do not run CI (`paths-ignore`).
+- `publish-macos` (macos-latest, `osx-arm64`): publishes with `build.sh --skip-tests --publish osx-arm64`. Because it publishes on macOS, the .NET SDK adds an ad-hoc signature (Apple silicon does not run unsigned executables). It checks the signature with `codesign --verify` and packs the executable, `LICENSE` and `THIRD-PARTY-NOTICES.md` into `ClipboardInspector-<version>-osx-arm64-preview.zip`. `upload-artifact` drops the executable bit, so the zip is made inside the job with `ditto -c -k --norsrc --noextattr` (keeps the bit, adds no `._*` files). The `-preview` suffix marks it as a test build (requirement NFR-08).
 - Open-source documents: `LICENSE` (MIT), `README.md` / `README.ja.md`, `THIRD-PARTY-NOTICES.md` / `THIRD-PARTY-NOTICES.ja.md` (NFR-12).
 
 The integration tests (Platform.Windows.Tests, Platform.MacOS.Tests) are skipped with a reason on other platforms and where the test process cannot use the clipboard (Windows: locked workstation, restricted job, service session, etc.; macOS: AppKit cannot be loaded, etc.). With the environment variable `CLIPBOARD_TESTS_REQUIRED=1` (`build.ps1 -RequireClipboard`, `build.sh --require-clipboard`), an inaccessible clipboard is treated as a failure instead of a skip (tests for other platforms are always skipped).
@@ -396,7 +398,7 @@ ClipboardInspector.App
 - Analyzers: MIME / UTI format names are recognized too (`text/plain*`, `text/uri-list`, `text/x-moz-url`, `text/rtf`, `public.rtf`, `public.png`, `public.utf8-plain-text`, `image/*`, etc.). Formats specific to macOS / Linux only need new analyzers.
 - Change detection: abstracted by `IClipboardReader.SupportsChangeDetection` / `GetSequenceNumber()`. macOS `changeCount` fits as is.
 - CLI: once `ClipboardReaderFactory.TryCreateNative()` returns a native reader, CLI reports work as they are.
-- Distribution: `build.sh --publish osx-arm64` / `linux-x64` creates self-contained builds. Packaging as a `.app` with signing and notarization on macOS, and AppImage or similar on Linux, will be considered in phase 2.
+- Distribution: `build.sh --publish osx-arm64` / `linux-x64` creates self-contained builds. The macOS (Apple silicon) build is distributed as a preview from version 1.7 (chapter 11). Packaging as a `.app` with Developer ID signing and notarization on macOS, distribution for Intel Macs, and AppImage or similar on Linux will be considered in phase 2.
 
 ### 13.4 Naming policy
 
