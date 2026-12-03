@@ -7,3 +7,6 @@ TestResults/
 .vs/
 .idea/
 *.DotSettings.user
+
+# macOS Finder metadata
+.DS_Store
