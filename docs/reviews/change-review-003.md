@@ -1,0 +1,28 @@
+# Change review record CR-003 (preview distribution of the macOS build)
+
+| Item           | Value                                                                                                                      |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Target         | Changed parts of requirements REQ-001 version 1.4 (draft) and design DES-001 version 1.7 (draft), CI (`publish-macos`)     |
+| Change request | Publish the macOS app on the GitHub releases. Make clear that the macOS build is a test build                              |
+| Review date    | 2026-12-03                                                                                                                 |
+| Viewpoints     | Whether users can start it, correctness of the package (signature, executable bit, notices), version consistency, marking it as a test build |
+| Conclusion     | Changes required (8 findings). Finalized as requirements 1.4 and design 1.7 after the fixes.                              |
+
+[日本語版](change-review-003.ja.md)
+
+## Findings
+
+| No   | Category   | Target                         | Finding                                                                                                                                                              | Resolution                                                                                                                                                                                                  |
+| ---- | ---------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| P-01 | Scope      | Release version                | The existing v0.3.0 is code from before macOS support; adding the macOS build there makes the contents and the version disagree.                                    | Raise the version to 0.4.0 and attach the Windows and macOS builds to a new release (decided by the requester).                                                                                              |
+| P-02 | Users      | NFR-08                         | An executable with an ad-hoc signature gets the quarantine attribute when downloaded and is blocked by Gatekeeper.                                                  | Developer ID signing and notarization stay in phase 2 (decided by the requester). Document the first-start steps (`xattr -d com.apple.quarantine`, or "Open Anyway") in the README and the release notes.     |
+| P-03 | Scope      | NFR-08                         | An Intel build (`osx-x64`) can be made, but nobody has checked it on an Intel Mac.                                                                                   | Distribute only the Apple silicon build (`osx-arm64`) (decided by the requester). Intel Mac users build from source as before.                                                                               |
+| P-04 | Marking    | NFR-08 / README                | The macOS build has been checked less than the Windows build, but nothing in the download says so.                                                                  | Add `-preview` to the file name, call it a preview (test build) in the README and the release notes, and point to Issues for reports (requested by the requester). The Windows build stays a regular build, and the release as a whole is not a pre-release. |
+| P-05 | Package    | Design chapter 11              | The ad-hoc signature is only added when publishing on macOS. A build made on the Windows CI cannot start on Apple silicon.                                         | Publish in a macOS CI job (`publish-macos`, macos-latest) and check the signature with `codesign --verify`.                                                                                                   |
+| P-06 | Package    | Design chapter 11              | `actions/upload-artifact` does not keep the executable bit. An executable taken out of the artifact cannot be started as is.                                        | Make the zip inside the CI job with `ditto`, which keeps the bit, and put it in the artifact. Attach that zip to the release as is (development guide chapter 6).                                           |
+| P-07 | Package    | Design chapter 11 (prototype)  | The zip made in a local prototype contained `._*` files created from extended attributes.                                                                           | Pass `--norsrc --noextattr` to `ditto`.                                                                                                                                                                      |
+| P-08 | License    | NFR-12                         | Are the components shipped in the macOS build (Avalonia's native macOS part, the macOS libraries of SkiaSharp and HarfBuzzSharp) covered by the third-party notices? | All are covered by the existing entries (Avalonia, SkiaSharp / HarfBuzzSharp). As for Windows, `LICENSE` and `THIRD-PARTY-NOTICES.md` go into the zip. The notices need no change.                          |
+
+## Result
+
+All findings were applied to requirements 1.4, design 1.7, CI, the README and the development guide. The check of the package is recorded in chapter 7 of the test report.

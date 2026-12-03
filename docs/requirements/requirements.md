@@ -3,7 +3,7 @@
 | Item        | Value      |
 | ----------- | ---------- |
 | Document ID | REQ-001    |
-| Version     | 1.3        |
+| Version     | 1.4        |
 | Created     | 2026-11-30 |
 
 [日本語版](requirements.ja.md)
@@ -17,6 +17,7 @@
 | 1.1     | 2026-11-30 | Applied the consistency check (docs/reviews/consistency-check.md, I-01/I-02). Stated in 3.1 which requirements are out of scope on other platforms                                                                       |
 | 1.2     | 2026-12-01 | Change request: always-wide scroll bars (FR-15), text wrapping toggle (FR-16), font size and zoom per tab (FR-17), About dialog (FR-18). Clarified NFR-06 for opening the URL. Review: docs/reviews/change-review-001.md |
 | 1.3     | 2026-12-03 | Brought the native macOS reader (NSPasteboard) forward from phase 2 as phase 2a (3.1, FR-01, FR-02, FR-05, NFR-02, NFR-08, NFR-10, NFR-11, section 7). Corrected the CI platforms in NFR-11 to match reality (three platforms). Review: docs/reviews/change-review-002.md |
+| 1.4     | 2026-12-03 | Distribute an executable for macOS (Apple silicon) as a preview (NFR-08, 3.1). Review: docs/reviews/change-review-003.md |
 
 ## 1. Purpose
 
@@ -43,7 +44,7 @@ The main goal is to let application developers check and debug "which applicatio
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1 (this development) | Windows: detailed version using native OS APIs (all mandatory requirements in this document). macOS / Linux: basic version using the standard Avalonia API (list of format names, text and byte views). It must build and start. |
 | 2a                   | macOS: detailed version using the native AppKit reader (NSPasteboard).                                                                                                                                                           |
-| 2 (future)           | Detailed version for Linux (X11 / Wayland) using a native reader. Distribution format for macOS (`.app`, signing and notarization).                                                                                              |
+| 2 (future)           | Detailed version for Linux (X11 / Wayland) using a native reader. Distribution format for macOS (`.app`, Developer ID signing and notarization) and distribution for Intel Macs.                                                                                              |
 
 For the Linux version (the phase 1 basic version), the following requirements are out of scope (handled in phase 2): the sequence number and owner in FR-02, FR-04 (auto refresh), FR-06, FR-07 and FR-23 (CLI).
 
@@ -122,7 +123,7 @@ For the macOS version (phase 2a), only these two are out of scope: the owner in 
 | NFR-05 | Safety               | The application does not write to the clipboard except by explicit user action (FR-22).                                                                                                                                        |
 | NFR-06 | Safety               | The application never uses the network, and never saves clipboard contents to a file except by explicit user action. The GitHub URL in the About dialog (FR-18) is only handed to the default browser when the user clicks it. |
 | NFR-07 | Internationalization | The UI is available in English and Japanese and follows the OS UI language (English for languages other than Japanese).                                                                                                        |
-| NFR-08 | Environment          | Windows 10 / 11 (x64, arm64), using .NET 10. Distributed primarily as a self-contained (runtime included) single executable. On macOS (versions supported by .NET 10, arm64 and x64) and Linux, users build from source.                                                                                                   |
+| NFR-08 | Environment          | Windows 10 / 11 (x64, arm64), using .NET 10. Distributed primarily as a self-contained (runtime included) single executable. For macOS (Apple silicon), a self-contained single executable with an ad-hoc signature is distributed as a preview (test build); its file name and description say so. On Intel Macs and Linux, users build from source.                                                                                                   |
 | NFR-09 | Maintainability      | Platform-independent processing (model, analysis, formatting), platform-dependent reading and the GUI are in separate assemblies.                                                                                              |
 | NFR-10 | Testing              | The platform-independent part is covered by unit tests. Windows and macOS reading have integration tests that use the real clipboard. The main window is verified with headless GUI tests.                                                |
 | NFR-11 | Automation           | Build, test and publish can be run with one script. GitHub Actions builds and tests on Windows, Linux and macOS for every push and pull request.                                                                                      |
@@ -133,4 +134,4 @@ For the macOS version (phase 2a), only these two are out of scope: the owner in 
 - Keeping a clipboard history
 - Editing or rewriting data on the clipboard (the copy action of FR-22 places the displayed contents as new text and is not excluded)
 - Inspecting drag-and-drop data
-- The phase 2 scope (the native detailed reader for Linux, the macOS distribution format)
+- The phase 2 scope (the native detailed reader for Linux, the macOS `.app` format with notarization, and distribution for Intel Macs)

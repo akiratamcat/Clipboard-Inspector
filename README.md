@@ -7,9 +7,9 @@ Built with C# / .NET 10 and [Avalonia UI](https://avaloniaui.net/).
 
 [日本語 README](README.ja.md)
 
-> Status: early development (v0.3). Windows is fully supported. macOS reads the pasteboard natively (NSPasteboard)
+> Status: early development (v0.4). Windows is fully supported. macOS reads the pasteboard natively (NSPasteboard)
 > with everything except the owner process. Linux currently has a basic viewer (format names and data via the Avalonia API);
-> a native detailed reader is planned. Prebuilt executables are provided for Windows only.
+> a native detailed reader is planned. Prebuilt executables are provided for Windows, and as a **preview (test build)** for macOS on Apple silicon.
 
 ## Features
 
@@ -31,6 +31,33 @@ Built with C# / .NET 10 and [Avalonia UI](https://avaloniaui.net/).
 - Command line mode for automation.
 - English and Japanese UI (follows the OS UI language). About dialog (**F1**).
 - Never writes to the clipboard unless you press a **Copy** button, and never uses the network.
+
+## Download
+
+Prebuilt executables are on the [Releases](https://github.com/akiratamcat/Clipboard-Inspector/releases) page. Each zip contains one self-contained executable (.NET does not need to be installed), `LICENSE` and `THIRD-PARTY-NOTICES.md`.
+
+| Platform              | File                                                                          |
+| --------------------- | ----------------------------------------------------------------------------- |
+| Windows (x64 / Arm64) | `ClipboardInspector-<version>-win-x64.zip` / `ClipboardInspector-<version>-win-arm64.zip` |
+| macOS (Apple silicon), **preview** | `ClipboardInspector-<version>-osx-arm64-preview.zip`             |
+
+The macOS build is a **preview (test build)**: it has been tested less than the Windows build and may have problems. Please report any you find in [Issues](https://github.com/akiratamcat/Clipboard-Inspector/issues). For an Intel Mac or Linux, [build from source](#building-on-macos).
+
+### First start on macOS
+
+The macOS executable is not signed with an Apple Developer ID or notarized, so Gatekeeper blocks it the first time ("Apple could not verify ..."). Allow it once in one of these ways:
+
+- In Terminal, remove the quarantine attribute and start it:
+
+  ```bash
+  cd ~/Downloads/ClipboardInspector-0.4.0-osx-arm64-preview
+  xattr -d com.apple.quarantine ClipboardInspector
+  ./ClipboardInspector
+  ```
+
+- Or double-click it and close the warning, then open **System Settings** > **Privacy & Security** and click **Open Anyway** for ClipboardInspector.
+
+It is a single executable, not a `.app` bundle. Starting it from Finder also opens a Terminal window.
 
 ## Command line
 
@@ -57,7 +84,7 @@ See the [development guide](docs/development.md) for all build and test options,
 
 ### Building on macOS
 
-Prebuilt executables are not provided for macOS. Build one yourself:
+A prebuilt preview executable for Apple silicon is on the Releases page ([Download](#download)). To build it yourself, or for an Intel Mac:
 
 ```bash
 # 1. Install the .NET SDK 10 (with Homebrew; asks for your administrator password)

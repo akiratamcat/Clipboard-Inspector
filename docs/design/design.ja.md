@@ -3,9 +3,9 @@
 | 項目    | 内容                  |
 | ------- | --------------------- |
 | 文書 ID | DES-001               |
-| 版      | 1.6                   |
+| 版      | 1.7                   |
 | 作成日  | 2026-11-30            |
-| 入力    | REQ-001 要件書 版 1.3 |
+| 入力    | REQ-001 要件書 版 1.4 |
 
 [English](design.md)
 
@@ -21,6 +21,7 @@
 | 1.4 | 2026-12-01 | 英語版を追加。実装と食い違っていた記述を修正（フォルダ構成、Avalonia 読み取りの値、選択維持、CI の OS、クラス名）                                                                                                                                                                                       |
 | 1.5 | 2026-12-01 | 変更要求（要件 1.2、FR-15〜FR-18）を反映：スクロールバーを常に太く、折り返しの切り替え、タブごとのフォントサイズと表示倍率、About ダイアログ（7.3、7.4）。レビュー：docs/reviews/change-review-001.ja.md                                                                                                |
 | 1.6 | 2026-12-03 | macOS のネイティブ読み取り（要件 1.3、フェーズ 2a）：`Platform.MacOS` と `AppKitClipboardReader`（4.4）を追加。2、4.3、7.1、9、10、11、13 章を更新。レビュー：docs/reviews/change-review-002.ja.md |
+| 1.7 | 2026-12-03 | macOS（Apple シリコン）版のテスト版の配布（要件 1.4）：CI に `publish-macos` を追加（11 章、13.3）。バージョン 0.4.0。レビュー：docs/reviews/change-review-003.ja.md |
 
 ## 1. 技術選定
 
@@ -348,10 +349,11 @@ DibAnalyzer の BMP 化：`bfOffBits = 14 + biSize + マスク（BI_BITFIELDS �
 
 ## 11. ビルド・CI（D-20）
 
-- `Directory.Build.props`：`Nullable=enable`、`ImplicitUsings=enable`、`TreatWarningsAsErrors=true`、`Version=0.3.0`、著作権表記。
+- `Directory.Build.props`：`Nullable=enable`、`ImplicitUsings=enable`、`TreatWarningsAsErrors=true`、`Version=0.4.0`、著作権表記。
 - `Directory.Packages.props`：中央パッケージ管理。
 - `scripts/build.ps1`（Windows）/`scripts/build.sh`（Linux/macOS）：restore → build → test（任意でカバレッジ収集）→ 任意で publish（`win-x64`/`win-arm64`、`build.sh` は `osx-arm64` / `linux-x64` 等。自己完結・単一ファイル）。
-- GitHub Actions `ci.yml`：push / PR で windows-latest、ubuntu-latest、macos-latest の 3 つでビルドとテスト。続けて Windows 版の実行ファイルを発行。ドキュメント（`*.md`、`docs/**`、`LICENSE`）だけの変更では動かない（`paths-ignore`）。
+- GitHub Actions `ci.yml`：push / PR で windows-latest、ubuntu-latest、macos-latest の 3 つでビルドとテスト。続けて Windows 版の実行ファイルを発行（`publish-windows`）し、macOS 版のリリース用 zip を作る（`publish-macos`、下記）。ドキュメント（`*.md`、`docs/**`、`LICENSE`）だけの変更では動かない（`paths-ignore`）。
+- `publish-macos`（macos-latest、`osx-arm64`）：`build.sh --skip-tests --publish osx-arm64` で発行する。macOS 上で発行するので、.NET SDK が簡易署名（ad-hoc）を付ける（Apple シリコンは署名のない実行ファイルを起動しない）。`codesign --verify` で署名を確かめ、実行ファイル・`LICENSE`・`THIRD-PARTY-NOTICES.md` を `ClipboardInspector-<版>-osx-arm64-preview.zip` にまとめる。`upload-artifact` は実行権限を落とすため、zip は `ditto -c -k --norsrc --noextattr` で CI の中で作る（実行権限を保ち、`._*` ファイルを入れない）。ファイル名の `-preview` は、テスト版であることを示す（要件 NFR-08）。
 - OSS 文書：`LICENSE`（MIT）、`README.md` / `README.ja.md`、`THIRD-PARTY-NOTICES.md` / `THIRD-PARTY-NOTICES.ja.md`（NFR-12）。
 
 結合テスト（Platform.Windows.Tests、Platform.MacOS.Tests）は、対象の OS でないときと、実行プロセスがクリップボードを使えない環境（Windows：画面ロック中、制限付きジョブ、サービスセッション等。macOS：AppKit を読み込めない等）では理由付きでスキップする。環境変数 `CLIPBOARD_TESTS_REQUIRED=1`（`build.ps1 -RequireClipboard`、`build.sh --require-clipboard`）を指定すると、クリップボードを使えないときにスキップせず失敗として扱う（対象外の OS では常にスキップ）。
@@ -396,7 +398,7 @@ ClipboardInspector.App
 - 解析器：MIME / UTI の形式名も判定対象にしている（`text/plain*`、`text/uri-list`、`text/x-moz-url`、`text/rtf`、`public.rtf`、`public.png`、`public.utf8-plain-text`、`image/*` 等）。macOS / Linux 固有の形式は解析器を追加するだけで対応できる。
 - 変更検知：`IClipboardReader.SupportsChangeDetection` / `GetSequenceNumber()` で抽象化済み。macOS の `changeCount` はそのまま当てはまる。
 - CLI：`ClipboardReaderFactory.TryCreateNative()` がネイティブ読み取りを返せば、そのまま CLI レポートが使える。
-- 配布：`build.sh --publish osx-arm64` / `linux-x64` で自己完結版を作れる。macOS は `.app` 化と署名・公証、Linux は AppImage 等をフェーズ 2 で検討する。
+- 配布：`build.sh --publish osx-arm64` / `linux-x64` で自己完結版を作れる。macOS（Apple シリコン）版は版 1.7 からテスト版として配布する（11 章）。macOS の `.app` 化と Developer ID での署名・公証、Intel Mac 向けの配布、Linux の AppImage 等はフェーズ 2 で検討する。
 
 ### 13.4 命名方針
 

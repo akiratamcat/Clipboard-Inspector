@@ -68,3 +68,32 @@ jobs:
         with:
           name: ClipboardInspector-${{ matrix.rid }}
           path: artifacts/publish/${{ matrix.rid }}
+
+  publish-macos:
+    needs: build-test
+    runs-on: macos-latest
+    strategy:
+      matrix:
+        rid: [osx-arm64]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - name: Publish
+        # Publishing on macOS gives the executable an ad-hoc signature, without which Apple silicon refuses to run it.
+        run: ./scripts/build.sh --skip-tests --publish ${{ matrix.rid }}
+      - name: Package
+        # upload-artifact drops the executable bit, so the release zip is made here with ditto, which keeps it.
+        run: |
+          version=$(dotnet msbuild src/ClipboardInspector.App/ClipboardInspector.App.csproj -getProperty:Version)
+          # The macOS build is distributed as a preview (test build) until it has been tested more widely.
+          name="ClipboardInspector-$version-${{ matrix.rid }}-preview"
+          mkdir -p "artifacts/package/$name"
+          cp artifacts/publish/${{ matrix.rid }}/ClipboardInspector LICENSE THIRD-PARTY-NOTICES.md "artifacts/package/$name/"
+          codesign --verify --verbose "artifacts/package/$name/ClipboardInspector"
+          ditto -c -k --norsrc --noextattr --keepParent "artifacts/package/$name" "artifacts/package/$name.zip"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ClipboardInspector-${{ matrix.rid }}
+          path: artifacts/package/*.zip

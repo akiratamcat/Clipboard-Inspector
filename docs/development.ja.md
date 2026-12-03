@@ -128,7 +128,7 @@ dotnet run scripts/icon/generate-icon.cs
 
 macOS 版は、AppKit（NSPasteboard）でペーストボードを直接読みます（設計書 4.4）。シーケンス番号（changeCount）、自動更新、コマンドラインでのレポート出力（`--report`）も使えます。使えないのは、macOS が提供しない所有者プロセスの表示だけです。
 Linux 版は、いまもフェーズ 1 の**基本版**です（設計書 13 章）。GUI で形式名の一覧、テキスト・バイト列の表示、解析、レポート保存ができます。所有者やシーケンス番号の表示、自動更新、コマンドラインでのレポート出力はまだできません。
-macOS / Linux 版の配布ファイルは用意していないので、次の手順で自分でビルドしてください。
+Apple シリコンの macOS 版は、**テスト版（preview）**としてリリースに添付しています（`-osx-arm64-preview.zip`）。Intel Mac 版と Linux 版の配布ファイルは用意していないので、次の手順で自分でビルドしてください。
 
 #### 必要なもの
 
@@ -298,6 +298,7 @@ reportgenerator -reports:"artifacts/TestResults/*/coverage.cobertura.xml" -targe
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | `build-test`      | Windows / Linux / macOS の 3 つで、ビルドと全テストを実行（カバレッジ付き）。テスト結果は `test-results-<OS>` として保存         |
 | `publish-windows` | `build-test` がすべて成功したら、Windows 版（`win-x64`、`win-arm64`）の実行ファイルを作り、`ClipboardInspector-<RID>` として保存 |
+| `publish-macos`   | `build-test` がすべて成功したら、macOS 版（`osx-arm64`、簡易署名付き）の実行ファイルを作り、リリース用の zip `ClipboardInspector-<版>-osx-arm64-preview.zip`（`LICENSE` と `THIRD-PARTY-NOTICES.md` 入り）を `ClipboardInspector-osx-arm64` として保存 |
 
 保存したファイルは、各実行のページ下部の「Artifacts」からダウンロードできます。
 
@@ -307,13 +308,14 @@ CI の Windows・macOS 環境でもクリップボードを使えない場合が
 
 1. `Directory.Build.props` の `<Version>` を上げてコミットし、push する。
 2. CI が全ジョブ成功したことを確認する。
-3. その実行の Artifacts から `ClipboardInspector-win-x64` と `ClipboardInspector-win-arm64` をダウンロードする。
-4. それぞれに `LICENSE` と `THIRD-PARTY-NOTICES.md` を加えて、`ClipboardInspector-<版>-<RID>.zip` にまとめる。
-5. GitHub でタグ `v<版>` を付けたリリースを作り、zip を添付する。
+3. その実行の Artifacts から `ClipboardInspector-win-x64`、`ClipboardInspector-win-arm64`、`ClipboardInspector-osx-arm64` をダウンロードする。
+4. Windows 版：それぞれに `LICENSE` と `THIRD-PARTY-NOTICES.md` を加えて、`ClipboardInspector-<版>-<RID>.zip` にまとめる。macOS 版：Artifact の中に完成した `ClipboardInspector-<版>-osx-arm64-preview.zip` が入っているので、そのまま取り出す（Windows で zip し直すと実行権限が消えるため、作り直さない）。
+5. GitHub でタグ `v<版>` を付けたリリースを作り、zip を添付する。リリースノートには、macOS 版がテスト版（preview）であることと、Gatekeeper に止められたときの初回起動の手順（README「macOS で初めて起動するとき」）を書く。
 
-```powershell
-gh release create v0.2.0 --target <コミット> --title "Clipboard Inspector 0.2.0" --notes-file notes.md `
-    ClipboardInspector-0.2.0-win-x64.zip ClipboardInspector-0.2.0-win-arm64.zip
+```bash
+gh release create v0.4.0 --target <コミット> --title "Clipboard Inspector 0.4.0" --notes-file notes.md \
+    ClipboardInspector-0.4.0-win-x64.zip ClipboardInspector-0.4.0-win-arm64.zip \
+    ClipboardInspector-0.4.0-osx-arm64-preview.zip
 ```
 
 JSON レポートの形式を変えたときは、`ReportBuilder.SchemaVersion` を上げ、設計書 8 章の版の表に追記してください。

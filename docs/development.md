@@ -128,7 +128,7 @@ Sizes of 24 px and below use a simplified drawing.
 
 The macOS version reads the pasteboard natively with AppKit (NSPasteboard, design 4.4): everything works, including the sequence number (change count), auto refresh and the command line report (`--report`), except the owner process, which macOS does not provide.
 The Linux version is still the phase 1 **basic version** (design chapter 13): you can list format names, view text and bytes, analyze data and save reports in the GUI. The owner and sequence number, auto refresh and the command line report are not available yet.
-Release builds for macOS / Linux are not distributed; build them yourself with the steps below.
+A release build for macOS on Apple silicon is attached to the releases as a **preview (test build)** (`-osx-arm64-preview.zip`). Release builds for Intel Macs and Linux are not distributed; build them yourself with the steps below.
 
 #### Requirements
 
@@ -298,6 +298,7 @@ Changes that only touch documentation (`*.md`, files under `docs/`, `LICENSE`) d
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | `build-test`      | Builds and runs all tests (with coverage) on Windows, Linux and macOS. Test results are saved as `test-results-<OS>`                       |
 | `publish-windows` | After all `build-test` jobs succeed, creates the Windows executables (`win-x64`, `win-arm64`) and saves them as `ClipboardInspector-<RID>` |
+| `publish-macos`   | After all `build-test` jobs succeed, creates the macOS executable (`osx-arm64`, ad-hoc signed) and saves the release zip `ClipboardInspector-<version>-osx-arm64-preview.zip` (with `LICENSE` and `THIRD-PARTY-NOTICES.md`) as `ClipboardInspector-osx-arm64` |
 
 Saved files can be downloaded from "Artifacts" at the bottom of each run's page.
 
@@ -307,13 +308,14 @@ The clipboard may not be accessible on the Windows or macOS CI runners either. I
 
 1. Increase `<Version>` in `Directory.Build.props`, commit and push.
 2. Confirm that all CI jobs succeeded.
-3. Download `ClipboardInspector-win-x64` and `ClipboardInspector-win-arm64` from the Artifacts of that run.
-4. Add `LICENSE` and `THIRD-PARTY-NOTICES.md` to each and zip them as `ClipboardInspector-<version>-<RID>.zip`.
-5. Create a GitHub release with the tag `v<version>` and attach the zip files.
+3. Download `ClipboardInspector-win-x64`, `ClipboardInspector-win-arm64` and `ClipboardInspector-osx-arm64` from the Artifacts of that run.
+4. Windows: add `LICENSE` and `THIRD-PARTY-NOTICES.md` to each and zip them as `ClipboardInspector-<version>-<RID>.zip`. macOS: the artifact already contains the finished `ClipboardInspector-<version>-osx-arm64-preview.zip`; take it out as is (do not re-zip it on Windows, which would drop the executable bit).
+5. Create a GitHub release with the tag `v<version>` and attach the zip files. In the release notes, state that the macOS build is a preview (test build), and include the first-start steps for Gatekeeper (README "First start on macOS").
 
-```powershell
-gh release create v0.2.0 --target <commit> --title "Clipboard Inspector 0.2.0" --notes-file notes.md `
-    ClipboardInspector-0.2.0-win-x64.zip ClipboardInspector-0.2.0-win-arm64.zip
+```bash
+gh release create v0.4.0 --target <commit> --title "Clipboard Inspector 0.4.0" --notes-file notes.md \
+    ClipboardInspector-0.4.0-win-x64.zip ClipboardInspector-0.4.0-win-arm64.zip \
+    ClipboardInspector-0.4.0-osx-arm64-preview.zip
 ```
 
 When you change the JSON report format, increase `ReportBuilder.SchemaVersion` and add a row to the version table in chapter 8 of the design document.
